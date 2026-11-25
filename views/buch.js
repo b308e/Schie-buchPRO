@@ -1,0 +1,682 @@
+/* Schießbuch: Liste und Eintrags-Editor (Serien, Foto, Signatur, Sperre) */
+(function () {
+  'use strict';
+  const SB = window.SB, ui = SB.ui, h = SB.h, t = SB.t;
+  const NS = 'http://www.w3.org/2000/svg';
+
+  function discLine(e) {
+    const d = SB.entries.discOf(e);
+    return d ? SB.disc.label(d) : t('Ohne Disziplin');
+  }
+  function anlassLabel(k) { return t(SB.anlass(k)[1]); }
+
+  // ---------- Liste ----------
+  SB.views.buch = function (main) {
+    const f = ui.filters.buch;
+    const all = SB.entries.sorted();
+    const ws = SB.waffen.list(true);
+    const match = (e) => {
+      if (f.waffe && e.waffeId !== f.waffe) return false;
+      if (f.anlass === 'wk' && !SB.isWettkampf(e.anlass)) return false;
+      if (f.anlass && f.anlass !== 'wk' && e.anlass !== f.anlass) return false;
+      if (f.q) {
+        const w = SB.entries.waffeOf(e) || {};
+        const hay = [discLine(e), SB.entries.discOf(e) && SB.entries.discOf(e).waffe, w.name, w.hersteller, e.ort, e.notiz, e.aufsicht, SB.fmtDate(e.datum)].join(' ').toLowerCase();
+        if (!f.q.toLowerCase().split(/\s+/).every((tk) => hay.indexOf(tk) >= 0)) return false;
+      }
+      return true;
+    };
+    const box = h('div');
+    const draw = () => {
+      const list = all.filter(match);
+      const shots = list.reduce((s, e) => s + SB.calc.entry(e).shots, 0);
+      const parts = [h('div', { class: 'muted', style: { fontSize: '13px', margin: '4px 2px 0' } }, t('{n} Termine', { n: list.length }) + ' · ' + t('{n} Schuss', { n: SB.fmtNum(shots, 0) }))];
+      let cur = '';
+      let grp = null;
+      list.forEach((e) => {
+        const key = (e.datum || '').slice(0, 7);
+        if (key !== cur) {
+          cur = key;
+          parts.push(h('div', { class: 'monat' }, SB.monthLong(e.datum)));
+          grp = h('div', { class: 'gruppe' });
+          parts.push(grp);
+        }
+        const c = SB.calc.entry(e);
+        const w = SB.entries.waffeOf(e);
+        const d = (e.datum || '').split('-');
+        const hasRings = c.scored > 0;
+        grp.appendChild(h('button', { class: 'zeile', type: 'button', onclick: () => SB.openEntry(e.id) },
+          h('div', { class: 'tag' }, h('b', { class: 'num' }, d[2] || ''), h('span', null, SB.monthNames()[(+d[1] || 1) - 1])),
+          h('div', { class: 'mitte' },
+            h('div', { class: 't1' }, discLine(e)),
+            h('div', { class: 't2' }, [w ? w.name : '', SB.isWettkampf(e.anlass) ? anlassLabel(e.anlass) : '', e.ort].filter(Boolean).join(' · ')),
+            e.locked ? h('span', { class: 'stempel' }, SB.icon('schloss'), t('unterschrieben')) : null),
+          h('div', { class: 'res' }, h('b', { class: 'num' }, hasRings ? SB.fmtNum(c.rings) : SB.fmtNum(c.shots, 0)), h('span', null, hasRings ? c.shots + ' ' + t('Schuss') : t('Schuss')))));
+      });
+      if (!list.length) {
+        parts.push(all.length
+          ? h('div', { class: 'leer' }, h('b', null, t('Keine Treffer')), t('Filter ändern oder zurücksetzen.'))
+          : h('div', { class: 'leer' }, h('b', null, t('Noch kein Schießtermin')),
+              ws.length ? t('Tippe auf das Plus, um deinen ersten Termin zu erfassen.') : t('Lege zuerst im Waffenschrank eine Waffe an, dann kannst du Termine erfassen.'),
+              !ws.length ? h('div', { class: 'btnzeile', style: { justifyContent: 'center' } }, h('button', { class: 'btn', type: 'button', onclick: () => SB.openWaffe(null) }, SB.icon('plus'), t('Waffe anlegen'))) : null));
+      }
+      box.replaceChildren(...parts);
+    };
+    const filt = h('div', { class: 'zwei', style: { marginTop: '8px' } },
+      ui.select([['', t('Alle Waffen')]].concat(ws.map((w) => [w.id, SB.waffen.label(w)])), f.waffe, (v) => { f.waffe = v; draw(); }),
+      ui.select([['', t('Alle Anlässe')], ['wk', t('Nur Wettkämpfe')]].concat(SB.ANLAESSE.map((a) => [a[0], t(a[1])])), f.anlass, (v) => { f.anlass = v; draw(); }));
+    filt.querySelectorAll('select').forEach((s) => s.classList.add('inp'));
+    const days = SB.state.meta.lastBackup ? (Date.now() - Date.parse(SB.state.meta.lastBackup)) / 864e5 : Infinity;
+    main.append(
+      h('div', { class: 'suche' }, SB.icon('suche'), h('input', { type: 'search', class: 'inp', placeholder: t('Suchen (Disziplin, Waffe, Ort …)'), 'aria-label': t('Suche'), value: f.q, oninput: (e) => { f.q = e.target.value; draw(); } })),
+      filt,
+      all.length >= 5 && days > 30 ? h('div', { class: 'hinweis' }, t('Deine Daten liegen nur auf diesem Gerät. Erstelle ab und zu ein Backup.'), ' ', h('a', { href: '#/backup' }, t('Zum Backup'))) : null,
+      box);
+    draw();
+  };
+
+  // ---------- Signaturfeld ----------
+  function sigPad(onChange) {
+    const wrap = h('div', { class: 'sigbox' });
+    const cv = h('canvas', { 'aria-label': t('Unterschrift der Standaufsicht') });
+    wrap.append(cv, h('span', { class: 'platz' }, t('Hier mit dem Finger unterschreiben')));
+    let ctx, drawing = false, strokes = 0, last = null;
+    const size = () => {
+      const r = wrap.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      cv.width = Math.max(10, Math.round(r.width * dpr));
+      cv.height = Math.max(10, Math.round(r.height * dpr));
+      ctx = cv.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111';
+    };
+    const pos = (ev) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    cv.addEventListener('pointerdown', (ev) => { drawing = true; try { cv.setPointerCapture(ev.pointerId); } catch (err) {} last = pos(ev); ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(last[0] + 0.01, last[1]); ctx.stroke(); wrap.querySelector('.platz').hidden = true; ev.preventDefault(); });
+    cv.addEventListener('pointermove', (ev) => { if (!drawing) return; const p = pos(ev); ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); last = p; ev.preventDefault(); });
+    const end = () => { if (!drawing) return; drawing = false; strokes++; onChange(cv.toDataURL('image/png')); };
+    cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointercancel', end);
+    requestAnimationFrame(size);
+    return { el: wrap, clear() { ctx && ctx.clearRect(0, 0, cv.width, cv.height); strokes = 0; wrap.querySelector('.platz').hidden = false; onChange(''); }, strokes: () => strokes };
+  }
+
+  // ---------- Verlauf (Ermüdung) ----------
+  // vals: Werte je Serie (v = Ringe je Schuss); unit 'treffer' zeigt die Trefferquote in Prozent
+  function fatigueSvg(vals, unit) {
+    const W = 600, H = 132, pl = 34, pr = 8, pt = 10, pb = 22;
+    const n = vals.length;
+    const f = unit === 'treffer' ? 100 : 1;
+    const v = vals.map((x) => x.v * f);
+    let lo = Math.max(0, Math.floor(Math.min.apply(null, v) - (f === 100 ? 10 : 0.3))), hi = Math.ceil(Math.max.apply(null, v) + (f === 100 ? 5 : 0.2));
+    if (f === 100) hi = Math.min(100, hi);
+    const span = f === 100 ? 20 : 2;
+    if (hi - lo < span) { if (f === 100 && lo + span > 100) lo = 100 - span; hi = lo + span; }
+    const X = (i) => pl + ((W - pl - pr) / n) * (i + 0.5);
+    const Y = (val) => pt + (H - pt - pb) * (1 - (val - lo) / (hi - lo));
+    const bw = Math.min(34, ((W - pl - pr) / n) * 0.7);
+    const col = ['var(--ink)', 'var(--messing-f)', 'var(--muted)', 'var(--gruen)'];
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', t('Leistungsverlauf der Serien'));
+    let s = '';
+    [lo, (lo + hi) / 2, hi].forEach((tv) => { s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(tv) + '" y2="' + Y(tv) + '" stroke="var(--linie)" stroke-width="1"/><text x="' + (pl - 5) + '" y="' + (Y(tv) + 4) + '" text-anchor="end" font-size="11" fill="var(--muted)">' + SB.fmtNum(tv, f === 100 ? 0 : 1) + '</text>'; });
+    vals.forEach((x, i) => {
+      const y = Y(x.v);
+      s += '<rect x="' + (X(i) - bw / 2) + '" y="' + y + '" width="' + bw + '" height="' + (H - pb - y) + '" rx="2" fill="' + col[x.pi % col.length] + '"><title>' + SB.esc(x.name + ': ' + SB.fmtNum(x.ringe) + ' / ' + x.schuss) + '</title></rect>';
+      if (n <= 24) s += '<text x="' + X(i) + '" y="' + (H - 7) + '" text-anchor="middle" font-size="10.5" fill="var(--muted)">' + (i + 1) + '</text>';
+    });
+    const avg = v.reduce((a, b) => a + b, 0) / n;
+    s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(avg) + '" y2="' + Y(avg) + '" stroke="var(--rot)" stroke-width="1.4" stroke-dasharray="5 4"/>';
+    if (n >= 3) {
+      const mx = (n - 1) / 2, my = avg;
+      let num = 0, den = 0;
+      v.forEach((y, i) => { num += (i - mx) * (y - my); den += (i - mx) * (i - mx); });
+      const k = den ? num / den : 0;
+      s += '<line x1="' + X(0) + '" y1="' + Y(my + k * (0 - mx)) + '" x2="' + X(n - 1) + '" y2="' + Y(my + k * (n - 1 - mx)) + '" stroke="var(--messing-f)" stroke-width="2.6" stroke-linecap="round"/>';
+    }
+    svg.innerHTML = s;
+    return svg;
+  }
+  SB.fatigueSvg = fatigueSvg;
+
+  // ---------- Editor ----------
+  SB.openEntry = function (id) {
+    const orig = id ? SB.entries.get(id) : null;
+    const e = orig ? SB.clone(orig) : SB.entries.blank();
+    const isNew = !orig;
+    let dirty = false;
+    const ro = () => !!e.locked;
+    const mark = () => { dirty = true; };
+    const disc = () => SB.entries.discOf(e);
+    const weapon = () => SB.entries.waffeOf(e);
+    const unit = () => (disc() && disc().einheit) || 'ringe';
+    const sizeDefault = () => (disc() && /^(3\.|47)/.test(disc().nr) ? 25 : 10);
+    // Ganzring/Zehntel: Ältere, noch nicht gesperrte Einträge ohne Feld bekommen die Wertung aus ihren Werten (nur im Editor, bis zum Speichern)
+    let wertungManuell = !isNew;
+    let discManuell = !isNew;
+    // „Nur Gesamtergebnis“: je Phase genau eine Serie. Gesperrte, unvollständig geformte Einträge werden als Serien gezeigt.
+    const isGesamt = () => e.erfassung === 'gesamt' && (!ro() || e.phasen.every((p) => (p.serien || []).length === 1));
+    const touchedPh = new WeakSet();
+    if (!e.wertung && !e.locked) {
+      const dd = disc();
+      const hat = e.phasen.some((p) => p.serien.some((x) => x.ringe != null));
+      const zehntel = e.phasen.some((p) => p.serien.some((x) => x.ringe != null && (x.ringe !== Math.round(x.ringe) || x.ringe > (+x.schuss || 0) * 10)));
+      e.wertung = hat ? (zehntel ? 'zehntel' : 'ganz') : SB.calc.wertungStd(dd);
+    }
+
+    const sh = ui.sheet({
+      title: isNew ? t('Neuer Eintrag') : SB.fmtDate(e.datum),
+      beforeClose: () => {
+        if (dirty && !ro()) {
+          ui.confirm(t('Nicht gespeicherte Änderungen verwerfen?'), { danger: true, ok: t('Verwerfen') }).then((ok) => { if (ok) { dirty = false; sh.close(true); } });
+          return false;
+        }
+        return true;
+      },
+    });
+
+    // Teilbereiche, die gezielt neu gezeichnet werden
+    const infoBox = h('div');
+    const discBtn = h('button', { class: 'inp', type: 'button', style: { textAlign: 'left', minHeight: '52px' }, disabled: ro(), onclick: () => {
+      const w = weapon();
+      SB.pickDisc({ art: w ? w.art : '', onPick: (d) => { discManuell = true; setDisc(d); } });
+    } });
+    const serienBox = h('div');
+    const summeBox = h('div');
+    const verlaufBox = h('div');
+    const fotoBox = h('div');
+    const sigBox = h('div');
+    const lockBanner = h('div');
+    const wertungBox = h('div');
+    const erfassungBox = h('div');
+    const serienHead = h('h3');
+    const munList = h('datalist', { id: 'munition-vorschlag' });
+    const munitionIn = h('input', { type: 'text', value: e.munition || '', list: 'munition-vorschlag', disabled: ro(), autocomplete: 'off', oninput: (ev) => { e.munition = ev.target.value; mark(); } });
+    // Vorschläge: Kaliber der Waffe und die zuletzt mit dieser Waffe eingetragene Munition
+    function drawMunList() {
+      const w = weapon(), out = [];
+      if (w && w.kaliber) out.push(w.kaliber);
+      SB.entries.sorted().forEach((x) => {
+        if (x.id === e.id || !x.munition || (e.waffeId && x.waffeId !== e.waffeId)) return;
+        if (out.indexOf(x.munition) < 0 && out.length < 8) out.push(x.munition);
+      });
+      munList.replaceChildren(...out.map((v) => h('option', { value: v })));
+    }
+
+    // Disziplin setzen (Auswahl von Hand oder automatisch über die Waffe)
+    function setDisc(d) {
+      e.disziplinId = d.id; e.discSnap = null;
+      if (!wertungManuell) e.wertung = SB.calc.wertungStd(d);
+      mark(); applyTemplate(); drawDisc(); drawWertung(); drawInfo(); drawSerien(); drawSumme();
+    }
+    // Vorgeschlagene Disziplin für die gewählte Waffe: Favorit der Waffe, sonst die zuletzt mit ihr geschossene
+    function autoDisc() {
+      const w = SB.waffen.get(e.waffeId);
+      if (!w) return null;
+      let d = w.favDisz ? SB.disc.get(w.favDisz) : null;
+      if (!d) {
+        const x = SB.entries.sorted().find((en) => en.id !== e.id && en.waffeId === w.id && en.disziplinId && SB.disc.get(en.disziplinId));
+        d = x ? SB.disc.get(x.disziplinId) : null;
+      }
+      return d;
+    }
+    function drawDisc() {
+      const d = disc();
+      discBtn.replaceChildren(d
+        ? h('span', null, h('b', null, SB.disc.label(d)), h('span', { class: 'muted', style: { display: 'block', fontSize: '13px' } }, d.waffe || ''))
+        : h('span', { class: 'muted' }, t('Disziplin wählen …')));
+    }
+    function programmInfo() {
+      const d = disc(), p = SB.calc.programmShots(d), c = SB.calc.entry(e);
+      return { d, p, c };
+    }
+    function drawInfo() {
+      const { d, p, c } = programmInfo();
+      const nodes = [];
+      const w = weapon();
+      if (d && w && d.art !== 'SG' && d.art !== w.art && w.art && !(d.artAuch && d.artAuch.indexOf(w.art) >= 0)) nodes.push(h('div', { class: 'hinweis warn' }, t('Achtung: Die Disziplin ist für {a} vorgesehen, die gewählte Waffe ist eine {b}.', { a: d.art === 'KW' ? t('Kurzwaffe') : t('Langwaffe'), b: w.art === 'KW' ? t('Kurzwaffe') : t('Langwaffe') })));
+      if (d && w) SB.disc.check(d, w).forEach((x) => nodes.push(h('div', { class: x.info ? 'hinweis' : 'hinweis warn' }, t('Hinweis:') + ' ' + x.msg)));
+      if (d && d.art === 'SG') nodes.push(h('div', { class: 'hinweis' }, t('Armbrust/Bogen: Training und Fortschritt – keine Schusswaffe, daher keine Waffenprüfung und kein Eintrag in den Waffennachweisen.')));
+      const q = SB.disc.quick(d), qNote = q.filter((x) => x[0] === t('Hinweis')), qRest = q.filter((x) => x[0] !== t('Hinweis'));
+      if (qRest.length) nodes.push(h('div', { class: 'hinweis' }, qRest.map((x) => x[0] + ': ' + x[1]).join(' · '), h('div', { class: 'muted', style: { fontSize: '12px' } }, t('laut Liste, ohne Gewähr'))));
+      qNote.forEach((x) => nodes.push(h('div', { class: 'hinweis' }, x[1])));
+      if (d && d.src === 'BDS' && SB.isWettkampf(e.anlass)) nodes.push(h('div', { class: 'hinweis' }, t('Hinweis: Für den WSV-Wettkampfnachweis zählen nur Wettkämpfe nach DSB-Sportordnung oder Liste B.')));
+      if (e.programm !== 'frei') {
+        if (!p) nodes.push(h('div', { class: 'hinweis' }, t('Für diese Disziplin ist kein Programmumfang hinterlegt. Du kannst ihn unter „Disziplinen“ ergänzen.')));
+        else {
+          const need = e.programm === 'voll' ? p.voll : p.halb;
+          const ok = c.shots >= need;
+          nodes.push(h('div', { class: 'hinweis ' + (ok ? 'ok' : (c.shots ? 'warn' : '')) }, (e.programm === 'voll' ? t('Vollprogramm') : t('Halbprogramm')) + ': ' + c.shots + ' / ' + need + ' ' + t('Schuss') + (ok ? ' ✓' : '')));
+        }
+      } else if (SB.isWettkampf(e.anlass)) nodes.push(h('div', { class: 'hinweis' }, t('Für Wettkampfnachweise muss mindestens ein Halbprogramm geschossen sein.')));
+      infoBox.replaceChildren(...nodes);
+    }
+
+    // Vorlage für Phasen aus der Disziplin übernehmen (nur wenn noch nichts eingetragen ist)
+    function hasData() { return e.phasen.some((p) => p.serien.some((s) => s.ringe != null)); }
+    function applyTemplate() {
+      const d = disc();
+      if (!d || hasData()) return;
+      const names = d.phasen && d.phasen.length ? d.phasen : ['Serien'];
+      if (e.phasen.length === 1 && !e.phasen[0].serien.length || e.phasen.every((p) => !p.serien.length) || isGesamt()) {
+        e.phasen = names.map((n) => ({ name: n, serien: [] }));
+      }
+      if (isGesamt()) ensureGesamtRows(true);
+    }
+    // ---- Nur Gesamtergebnis: je Phase eine Zeile mit Schusszahl und Ringen ----
+    function programNeed() { const p = SB.calc.programmShots(disc()); return p ? (e.programm === 'halb' ? p.halb : p.voll) : 0; }
+    function phaseDefaults() {
+      const need = programNeed(), n = Math.max(1, e.phasen.length), out = [];
+      let left = need;
+      for (let i = 0; i < n; i++) { const k = Math.min(Math.ceil(need / n), left); out.push(k); left -= k; }
+      return out;
+    }
+    // force: Schusszahl noch nicht gewerteter Zeilen aus dem Programm der Disziplin neu vorbelegen
+    function ensureGesamtRows(force) {
+      const def = phaseDefaults();
+      e.phasen.forEach((ph, i) => {
+        if (!ph.serien.length) ph.serien = [{ ringe: null, schuss: def[i] || 0 }];
+        else if (force && ph.serien[0].ringe == null) ph.serien[0].schuss = def[i] || 0;
+      });
+    }
+    function redrawAll() { drawErfassung(); drawWertung(); drawSerien(); drawSumme(); drawVerlauf(); drawInfo(); }
+    function drawErfassung() {
+      serienHead.textContent = isGesamt() ? t('Ergebnis') : t('Serien');
+      erfassungBox.replaceChildren(h('div', { class: 'f' }, h('span', null, t('Erfassung')),
+        ui.seg([['serien', t('Serien')], ['gesamt', t('Nur Gesamtergebnis')]], isGesamt() ? 'gesamt' : 'serien', setErfassung, ro()),
+        h('div', { class: 'hilfe' }, isGesamt()
+          ? t('Du trägst je Phase nur Schusszahl und Ringe insgesamt ein. Serienverlauf und Ermüdungskurve entfallen.')
+          : t('Du trägst jede Serie einzeln ein. Wer nur das Gesamtergebnis kennt, wählt „Nur Gesamtergebnis“.'))));
+    }
+    function setErfassung(v) {
+      if ((v === 'gesamt') === isGesamt()) return;
+      if (v === 'gesamt') {
+        const viele = e.phasen.some((p) => p.serien.filter((x) => x.ringe != null).length > 1);
+        const go = () => { SB.calc.toGesamt(e); ensureGesamtRows(!hasData()); mark(); redrawAll(); };
+        if (!viele) { go(); return; }
+        ui.confirm(t('Die Einzelserien werden je Phase zu einem Gesamtwert zusammengefasst. Fortfahren?'), { ok: t('Fortfahren') }).then((ok) => { if (ok) go(); else drawErfassung(); });
+      } else {
+        SB.calc.toSerien(e, sizeDefault()); mark(); redrawAll();
+      }
+    }
+    function prepare() {
+      const d = disc(), p = SB.calc.programmShots(d);
+      if (!p) { ui.toast(t('Für diese Disziplin ist kein Programmumfang hinterlegt – Serien von Hand hinzufügen.'), true); return; }
+      if (hasData()) { ui.toast(t('Es sind bereits Serien mit Werten eingetragen.'), true); return; }
+      const need = e.programm === 'halb' ? p.halb : p.voll;
+      const names = d.phasen && d.phasen.length ? d.phasen : ['Serien'];
+      const size = sizeDefault();
+      const perPhase = Math.ceil(need / names.length);
+      let left = need;
+      e.phasen = names.map((n) => {
+        const serien = [];
+        let ph = Math.min(perPhase, left);
+        left -= ph;
+        while (ph > 0) { const s = Math.min(size, ph); serien.push({ ringe: null, schuss: s }); ph -= s; }
+        return { name: n, serien };
+      });
+      mark(); drawSerien(); drawSumme();
+    }
+
+    // Prüfung und Begrenzung eines Serienwerts; liefert { v, changed, msg }
+    function checkRing(x, shots) {
+      const r = SB.calc.clampSerie(e, disc(), shots, x);
+      let msg = '';
+      if (r.changed) {
+        const m = r.m, par = { n: shots, m: SB.fmtNum(m.max), v: SB.fmtNum(r.v) };
+        if (r.kind === 'dec') msg = m.dec === 0 ? t('Nur ganze Zahlen möglich – auf {v} gerundet.', par) : t('Höchstens eine Nachkommastelle – auf {v} gerundet.', par);
+        else if (m.grund === 'ganz') msg = t('Maximum bei {n} Schuss (Ganzringe): {m}. Der Wert wurde begrenzt.', par);
+        else if (m.grund === 'zehntel') msg = t('Maximum bei {n} Schuss (Zehntelringe): {m}. Der Wert wurde begrenzt.', par);
+        else if (m.grund === 'treffer') msg = t('Maximum bei {n} Schuss (Treffer): {m}. Der Wert wurde begrenzt.', par);
+        else msg = t('Wert auf das Maximum ({m}) begrenzt.', par);
+      }
+      const tip = r.changed && r.kind === 'max' && !isGesamt() && x >= 2 * r.m.max && r.m.max > 0 ? t('Tipp: Für ein Gesamtergebnis oben „Nur Gesamtergebnis“ wählen.') : '';
+      return { v: r.v, changed: r.changed, msg: msg + (tip ? ' ' + tip : '') };
+    }
+    const decStr = (v) => String(v).replace('.', SB.lang === 'en' ? '.' : ',');
+
+    // Schalter Ganzringe / Zehntelringe (nur bei Wertung in Ringen)
+    function drawWertung() {
+      if (unit() !== 'ringe' || (ro() && !e.wertung)) { wertungBox.replaceChildren(); return; }
+      const hint = (e.wertung || 'ganz') === 'zehntel'
+        ? t('Zehntelringe: je Serie höchstens Schüsse × 10,9 Ringe, eine Nachkommastelle.')
+        : t('Ganzringe: je Serie höchstens Schüsse × 10 Ringe, nur ganze Zahlen.');
+      wertungBox.replaceChildren(h('div', { class: 'f' }, h('span', null, t('Ringwertung')),
+        ui.seg([['ganz', t('Ganzringe')], ['zehntel', t('Zehntelringe')]], e.wertung || 'ganz', setWertung, ro()),
+        h('div', { class: 'hilfe' }, hint)));
+    }
+    function setWertung(v) {
+      if (v === e.wertung) return;
+      const prev = e.wertung;
+      e.wertung = v;
+      const changes = [];
+      e.phasen.forEach((ph) => ph.serien.forEach((x) => {
+        if (x.ringe == null) return;
+        const r = SB.calc.clampSerie(e, disc(), +x.schuss || 0, x.ringe);
+        if (r.changed) changes.push([x, r.v]);
+      }));
+      const done = () => { wertungManuell = true; mark(); drawWertung(); drawSerien(); drawSumme(); drawVerlauf(); drawInfo(); };
+      if (!changes.length) { done(); return; }
+      ui.confirm(t('Bei {n} Serien passt der Wert nicht zur neuen Wertung und wird gerundet bzw. begrenzt. Fortfahren?', { n: changes.length }), { ok: t('Fortfahren') }).then((ok) => {
+        if (!ok) { e.wertung = prev; drawWertung(); return; }
+        changes.forEach((c) => { c[0].ringe = c[1]; });
+        done();
+      });
+    }
+
+    // Phasennamen: nächster freier Name (erst fehlende Namen der Disziplinvorlage, dann „Phase n“ mit kleinstem freien n)
+    const nameKey = (n) => String(n || '').trim().toLowerCase();
+    function nextPhaseName(skip) {
+      const used = new Set(e.phasen.filter((p) => p !== skip).map((p) => nameKey(p.name)));
+      const d = disc();
+      const tpl = d && d.phasen && d.phasen.length ? d.phasen : [];
+      for (const n of tpl) if (!used.has(nameKey(n))) return n;
+      for (let i = 1; ; i++) { const n = t('Phase') + ' ' + i; if (!used.has(nameKey(n))) return n; }
+    }
+    // Eindeutiger Name innerhalb des Eintrags; bei Doppelung „ (2)“, „ (3)“ …
+    function uniquePhaseName(ph) {
+      let base = String(ph.name || '').trim();
+      if (!base) return nextPhaseName(ph);
+      const used = new Set(e.phasen.filter((p) => p !== ph).map((p) => nameKey(p.name)));
+      if (!used.has(nameKey(base))) return base;
+      base = base.replace(/\s*\(\d+\)$/, '');
+      for (let i = 2; ; i++) { const n = base + ' (' + i + ')'; if (!used.has(nameKey(n))) return n; }
+    }
+    const phaseHasValues = (ph) => ph.serien.some((x) => x.ringe != null);
+
+    function drawGesamt() {
+      const u = SB.einheitLabel(unit());
+      const rows = e.phasen.map((ph) => {
+        const x = ph.serien[0];
+        const hint = h('div', { class: 'hilfe' });
+        const upHint = () => {
+          const n = +x.schuss || 0;
+          if (!n) { hint.textContent = t('Bitte zuerst die Schusszahl eintragen.'); return; }
+          const m = SB.calc.maxSerie(e, disc(), n);
+          hint.textContent = m.max === Infinity ? '' : t('Höchstwert bei {n} Schuss: {m}', { n, m: SB.fmtNum(m.max) });
+        };
+        const ringIn = h('input', { type: 'text', inputmode: 'decimal', 'data-g': 'ringe', value: x.ringe == null ? '' : decStr(x.ringe), disabled: ro(), autocomplete: 'off', 'aria-label': t('{u} gesamt', { u }),
+          oninput: (ev) => {
+            const n = SB.parseNum(ev.target.value); x.ringe = n == null ? null : n; mark();
+            if (n != null && +x.schuss > 0 && SB.calc.clampSerie(e, disc(), +x.schuss, n).changed) ev.target.setAttribute('aria-invalid', 'true'); else ev.target.removeAttribute('aria-invalid');
+            drawSumme(); drawInfo();
+          },
+          onchange: (ev) => {
+            const n = SB.parseNum(ev.target.value);
+            if (n == null) { x.ringe = null; ev.target.value = ''; }
+            else if (!(+x.schuss > 0)) { x.ringe = Math.max(0, n); ui.toast(t('Bitte zuerst die Schusszahl eintragen.'), true); }
+            else { const c = checkRing(n, +x.schuss); if (c.changed) ui.toast(c.msg, true); x.ringe = c.v; ev.target.value = decStr(c.v); ev.target.removeAttribute('aria-invalid'); }
+            drawSumme(); drawInfo();
+          } });
+        const shIn = h('input', { type: 'number', min: '1', max: '9999', inputmode: 'numeric', 'data-g': 'schuss', value: +x.schuss > 0 ? x.schuss : '', disabled: ro(), 'aria-label': t('Schusszahl'),
+          onchange: (ev) => {
+            x.schuss = Math.max(0, parseInt(ev.target.value, 10) || 0); ev.target.value = x.schuss || ''; mark();
+            if (x.ringe != null && x.schuss > 0) { const c = checkRing(x.ringe, x.schuss); if (c.changed) { ui.toast(c.msg, true); x.ringe = c.v; ringIn.value = decStr(c.v); } }
+            upHint(); drawSumme(); drawInfo();
+          } });
+        upHint();
+        return h('div', { class: 'phase gesamt' },
+          e.phasen.length > 1 ? h('div', { class: 'phase-kopf' }, h('b', { style: { flex: '1' } }, ph.name)) : null,
+          h('div', { class: 'zwei' }, ui.field(t('Schusszahl'), shIn), ui.field(t('{u} gesamt', { u }), ringIn)),
+          hint);
+      });
+      serienBox.replaceChildren(...rows);
+    }
+
+    function drawSerien() {
+      if (isGesamt()) { drawGesamt(); return; }
+      const u = SB.einheitLabel(unit());
+      const nodes = e.phasen.map((ph, pi) => {
+        const sum = h('span', { class: 'sum num' });
+        const upd = () => {
+          let r = 0, s = 0;
+          ph.serien.forEach((x) => { if (x.ringe != null) { r += x.ringe; s += +x.schuss || 0; } });
+          sum.replaceChildren(SB.fmtNum(r), h('small', null, s + ' ' + t('Schuss')));
+        };
+        const grid = h('div', { class: 'raster' });
+        ph.serien.forEach((x, si) => {
+          const ring = h('input', { class: 'ring', type: 'text', inputmode: 'decimal', value: x.ringe == null ? '' : String(x.ringe).replace('.', SB.lang === 'en' ? '.' : ','), disabled: ro(), 'aria-label': t('Serie {n}, {u}', { n: si + 1, u }),
+            oninput: (ev) => {
+              const n = SB.parseNum(ev.target.value); x.ringe = n == null ? null : n; mark();
+              if (n != null && SB.calc.clampSerie(e, disc(), +x.schuss || 0, n).changed) ev.target.setAttribute('aria-invalid', 'true'); else ev.target.removeAttribute('aria-invalid');
+              upd(); drawSumme(); drawVerlauf(); drawInfo();
+            },
+            onchange: (ev) => {
+              const n = SB.parseNum(ev.target.value);
+              if (n == null) { x.ringe = null; ev.target.value = ''; }
+              else { const c = checkRing(n, +x.schuss || 0); if (c.changed) ui.toast(c.msg, true); x.ringe = c.v; ev.target.value = decStr(c.v); ev.target.removeAttribute('aria-invalid'); }
+              upd(); drawSumme(); drawVerlauf(); drawInfo();
+            } });
+          const sz = h('input', { type: 'number', min: '1', max: '200', value: x.schuss, disabled: ro(), 'aria-label': t('Schüsse in Serie {n}', { n: si + 1 }),
+            onchange: (ev) => {
+              x.schuss = Math.max(1, parseInt(ev.target.value, 10) || 10); ev.target.value = x.schuss; mark();
+              if (x.ringe != null) { const c = checkRing(x.ringe, x.schuss); if (c.changed) { ui.toast(c.msg, true); x.ringe = c.v; ring.value = decStr(c.v); } }
+              upd(); drawSumme(); drawVerlauf(); drawInfo();
+            } });
+          grid.appendChild(h('div', { class: 'zelle' },
+            h('label', null, h('span', null, 'S' + (si + 1))),
+            ro() ? null : h('button', { class: 'x', type: 'button', 'aria-label': t('Serie entfernen'), onclick: () => { ph.serien.splice(si, 1); mark(); drawSerien(); drawSumme(); drawVerlauf(); drawInfo(); } }, '×'),
+            ring, h('div', { class: 'sz' }, sz, t('Sch.'))));
+        });
+        if (!ro()) grid.appendChild(h('button', { class: 'zelle neu', type: 'button', onclick: () => {
+          const last = ph.serien[ph.serien.length - 1];
+          ph.serien.push({ ringe: null, schuss: last ? last.schuss : sizeDefault() });
+          mark(); drawSerien();
+          const cells = serienBox.querySelectorAll('.phase')[pi].querySelectorAll('input.ring');
+          if (cells.length) cells[cells.length - 1].focus();
+        } }, '+ ' + t('Serie')));
+        upd();
+        return h('div', { class: 'phase' },
+          h('div', { class: 'phase-kopf' },
+            h('input', { class: 'pn', type: 'text', value: ph.name, list: 'phasen-vorschlag', disabled: ro(), 'aria-label': t('Phase'), oninput: (ev) => { ph.name = ev.target.value; touchedPh.add(ph); mark(); },
+              onchange: (ev) => { const n = uniquePhaseName(ph); if (n !== ev.target.value.trim()) ui.toast(t('Der Phasenname war schon vergeben – umbenannt in „{n}“.', { n }), true); ph.name = n; ev.target.value = n; drawVerlauf(); } }),
+            sum,
+            ro() || e.phasen.length < 2 ? null : h('button', { class: 'icon-btn', style: { color: 'var(--muted)', width: '36px', height: '36px' }, type: 'button', 'aria-label': t('Phase entfernen'), onclick: async () => {
+              if (phaseHasValues(ph) && !(await ui.confirm(t('Die Phase „{n}“ enthält Werte. Wirklich löschen?', { n: ph.name }), { danger: true, ok: t('Löschen') }))) return;
+              e.phasen.splice(pi, 1); mark(); drawSerien(); drawSumme(); drawVerlauf(); drawInfo();
+            } }, SB.icon('muell'))),
+          grid);
+      });
+      const tools = ro() ? null : h('div', { class: 'btnzeile' },
+        h('button', { class: 'btn sek klein', type: 'button', onclick: () => { e.phasen.push({ name: nextPhaseName(null), serien: [] }); mark(); drawSerien(); } }, '+ ' + t('Phase')),
+        e.programm !== 'frei' ? h('button', { class: 'btn sek klein', type: 'button', onclick: prepare }, t('Serien vorbereiten')) : null);
+      serienBox.replaceChildren(
+        h('datalist', { id: 'phasen-vorschlag' }, ['Präzision', 'Duell', 'Drehscheibe', 'Serien', 'Kniend', 'Liegend', 'Stehend'].map((v) => h('option', { value: v }))),
+        ...nodes, tools);
+    }
+    function drawSumme() {
+      const c = SB.calc.entry(e);
+      const u = SB.einheitLabel(unit());
+      summeBox.replaceChildren(h('div', { class: 'summe' },
+        h('b', { class: 'num' }, SB.fmtNum(c.rings)), h('span', null, u),
+        h('span', null, '·'), h('b', { class: 'num', style: { fontSize: '24px' } }, SB.fmtNum(c.shots, 0)), h('span', null, t('Schuss')),
+        c.avg != null ? h('span', null, 'Ø ' + SB.calc.fmtPerShot(SB.calc.perShot(c.rings, c.scored, unit()), unit()) + ' ' + t('je Schuss')) : null));
+      drawInfo();
+    }
+    function drawVerlauf() {
+      if (isGesamt()) { verlaufBox.replaceChildren(); return; }
+      const vals = SB.calc.serienWerte(e);
+      if (vals.length < 3) { verlaufBox.replaceChildren(h('div', { class: 'hinweis' }, t('Ab drei gewerteten Serien erscheint hier der Leistungsverlauf (Ermüdung).'))); return; }
+      const v = vals.map((x) => x.v), half = Math.floor(v.length / 2);
+      const m = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+      const a = m(v.slice(0, half)), b = m(v.slice(half)), dlt = b - a;
+      const fu = unit() === 'treffer' ? 100 : 1, dd = fu === 100 ? 1 : 2, sfx = fu === 100 ? ' %' : '';
+      verlaufBox.replaceChildren(h('div', { class: 'verlauf' }, fatigueSvg(vals, unit()),
+        h('div', { class: 'legende' }, t('Ø je Schuss: erste Hälfte {a} · zweite Hälfte {b} · Differenz {d}', { a: SB.fmtNum(a * fu, dd) + sfx, b: SB.fmtNum(b * fu, dd) + sfx, d: (dlt > 0 ? '+' : '') + SB.fmtNum(dlt * fu, dd) + sfx }))));
+    }
+    function drawFotos() {
+      const items = e.fotos.map((src, i) => h('div', { class: 'foto' },
+        h('img', { src, alt: t('Scheibe {n}', { n: i + 1 }), onclick: () => viewFoto(src) }),
+        ro() ? null : h('button', { type: 'button', 'aria-label': t('Foto entfernen'), onclick: () => { e.fotos.splice(i, 1); mark(); drawFotos(); } }, '×')));
+      const fileCam = h('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, onchange: (ev) => add(ev.target) });
+      const filePick = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: (ev) => add(ev.target) });
+      async function add(inp) {
+        const files = Array.from(inp.files || []);
+        inp.value = '';
+        for (const f of files) {
+          if (e.fotos.length >= 6) { ui.toast(t('Maximal 6 Fotos je Eintrag.'), true); break; }
+          try {
+            const data = await SB.compressImage(f, 800, 0.7);
+            const st = SB.storageInfo();
+            if (st.used + data.length * 2 > st.limit * 0.92) { ui.toast(t('Der Browser-Speicher ist fast voll. Bitte erst ein Backup erstellen und Fotos aus alten Einträgen entfernen.'), true); break; }
+            e.fotos.push(data); mark();
+          } catch (err) { ui.toast(t('Das Bild konnte nicht gelesen werden.'), true); }
+        }
+        drawFotos();
+      }
+      fotoBox.replaceChildren(
+        h('div', { class: 'fotos' }, items),
+        ro() ? null : h('div', { class: 'btnzeile' },
+          h('button', { class: 'btn sek klein', type: 'button', onclick: () => fileCam.click() }, SB.icon('kamera'), t('Foto aufnehmen')),
+          h('button', { class: 'btn sek klein', type: 'button', onclick: () => filePick.click() }, t('Bild wählen'))),
+        fileCam, filePick,
+        e.fotos.length ? h('div', { class: 'hilfe muted', style: { fontSize: '12.5px' } }, t('Fotos werden automatisch auf max. 800 × 800 Pixel verkleinert (JPEG 70 %).')) : null);
+    }
+    function viewFoto(src) {
+      const s2 = ui.sheet({ title: t('Trefferbild') });
+      s2.body.append(h('img', { src, alt: t('Trefferbild'), style: { width: '100%', height: 'auto', borderRadius: '8px', display: 'block' } }));
+    }
+    function drawSig() {
+      if (ro()) {
+        sigBox.replaceChildren(h('div', { class: 'sigbild' }, e.signatur ? h('img', { src: e.signatur, alt: t('Unterschrift') }) : null),
+          h('div', { class: 'muted', style: { marginTop: '6px', fontSize: '14px' } }, e.aufsicht ? t('Standaufsicht: {n}', { n: e.aufsicht }) : ''));
+        return;
+      }
+      if (e.signatur) {
+        sigBox.replaceChildren(h('div', { class: 'sigbild' }, h('img', { src: e.signatur, alt: t('Unterschrift') })),
+          h('div', { class: 'btnzeile' }, h('button', { class: 'btn sek klein', type: 'button', onclick: () => { e.signatur = ''; mark(); drawSig(); } }, t('Neu unterschreiben'))));
+        return;
+      }
+      const pad = sigPad((d) => { e.signatur = d; mark(); if (d) drawSig(); });
+      sigBox.replaceChildren(pad.el, h('div', { class: 'btnzeile' }, h('button', { class: 'btn sek klein', type: 'button', onclick: () => pad.clear() }, t('Löschen'))));
+    }
+    function drawLock() {
+      if (!e.locked) { lockBanner.replaceChildren(); return; }
+      const st = h('span', { class: 'muted' }, t('Prüfsumme wird geprüft …'));
+      lockBanner.replaceChildren(h('div', { class: 'gesperrt' }, SB.icon('schloss'),
+        h('div', null, h('b', null, t('Abgeschlossen und gesperrt')), h('div', { style: { fontSize: '13.5px' } }, t('am {d}', { d: SB.fmtDate((e.lockedAt || '').slice(0, 10)) + ' ' + (e.lockedAt || '').slice(11, 16) + ' UTC' })), st)));
+      SB.entries.verify(e).then((ok) => { st.textContent = ok ? t('Prüfsumme gültig ✓') : t('Prüfsumme stimmt nicht – der Eintrag wurde nach dem Sperren verändert!'); st.style.color = ok ? 'var(--gruen)' : 'var(--rot)'; st.style.fontWeight = '600'; });
+    }
+
+    // ---------- Formular ----------
+    function build() {
+      const ws = SB.waffen.list();
+      const cur = SB.waffen.get(e.waffeId);
+      const wOpts = [['', t('— Waffe wählen —')]].concat(ws.map((w) => [w.id, SB.waffen.label(w) + ' (' + w.art + ')']));
+      if (cur && cur.archiviert) wOpts.push([cur.id, SB.waffen.label(cur) + ' (' + t('archiviert') + ')']);
+      if (!cur && e.waffeSnap) wOpts.push([e.waffeId || 'x', (e.waffeSnap.name || '?') + ' (' + t('gelöscht') + ')']);
+      const orte = Array.from(new Set(SB.state.eintraege.map((x) => x.ort).filter(Boolean)));
+      const wSel = ui.select(wOpts, e.waffeId, (v) => {
+        const prev = weapon();
+        e.waffeId = v; mark();
+        const w = SB.waffen.get(v);
+        if (w && (!e.munition || (prev && e.munition === prev.kaliber))) { e.munition = w.kaliber || ''; munitionIn.value = e.munition; }
+        drawMunList();
+        if (isNew && !discManuell) { const d = autoDisc(); if (d && d.id !== e.disziplinId) { setDisc(d); return; } }
+        drawInfo();
+      }, ro());
+      const form = h('div', null,
+        lockBanner,
+        h('div', { class: 'zwei' },
+          ui.field(t('Datum'), h('input', { type: 'date', value: e.datum, disabled: ro(), onchange: (ev) => { e.datum = ev.target.value; mark(); } })),
+          ui.field(t('Schießstätte'), h('input', { type: 'text', value: e.ort || '', list: 'orte-vorschlag', disabled: ro(), autocomplete: 'off', oninput: (ev) => { e.ort = ev.target.value; mark(); } }))),
+        h('datalist', { id: 'orte-vorschlag' }, orte.map((o) => h('option', { value: o }))),
+        ui.field(t('Waffe'), wSel, !ws.length && !ro() ? t('Noch keine Waffe angelegt.') : null),
+        !ws.length && !ro() ? h('div', { class: 'btnzeile', style: { marginTop: '-4px' } }, h('button', { class: 'btn sek klein', type: 'button', onclick: () => SB.openWaffe(null, (w) => { e.waffeId = w.id; mark(); build(); }) }, SB.icon('plus'), t('Waffe anlegen'))) : null,
+        h('label', { class: 'f' }, h('span', null, t('Disziplin')), discBtn),
+        infoBox,
+        ui.field(t('Anlass'), ui.select(SB.ANLAESSE.map((a) => [a[0], t(a[1])]), e.anlass, (v) => { e.anlass = v; mark(); drawInfo(); }, ro())),
+        ui.field(t('Munition (Sorte / Kaliber)'), munitionIn, t('Freiwillig: Sorte, Hersteller oder Los der verschossenen Munition. Für das Schießbuch nach § 14 WaffG ist sie nicht vorgeschrieben; vorbelegt ist das Kaliber der Waffe.')),
+        munList,
+        h('div', { class: 'f' }, h('span', null, t('Programm')), ui.seg([['voll', t('Vollprogramm')], ['halb', t('Halbprogramm')], ['frei', t('Frei / Training')]], e.programm, (v) => { e.programm = v; mark(); if (isGesamt() && !hasData()) ensureGesamtRows(true); drawInfo(); drawSerien(); }, ro())),
+        serienHead,
+        erfassungBox,
+        wertungBox,
+        serienBox,
+        ui.field(t('Schüsse ohne Wertung (z. B. Probeschüsse)'), h('input', { type: 'number', min: '0', inputmode: 'numeric', value: e.schussOhne || '', disabled: ro(), oninput: (ev) => { e.schussOhne = Math.max(0, parseInt(ev.target.value, 10) || 0); mark(); drawSumme(); } })),
+        summeBox,
+        verlaufBox,
+        h('h3', null, t('Trefferbild')),
+        fotoBox,
+        h('h3', null, t('Notizen')),
+        h('div', { class: 'f' }, h('textarea', { value: e.notiz || '', disabled: ro(), placeholder: t('Wind, Licht, Auffälligkeiten …'), oninput: (ev) => { e.notiz = ev.target.value; mark(); } })),
+        h('h3', null, t('Standaufsicht')),
+        ui.field(t('Name in Klarschrift'), h('input', { type: 'text', value: e.aufsicht || '', disabled: ro(), autocomplete: 'off', oninput: (ev) => { e.aufsicht = ev.target.value; mark(); } })),
+        h('div', { class: 'f' }, h('span', null, t('Unterschrift')), sigBox),
+        ro() ? null : h('div', { class: 'hinweis' }, t('Die Standaufsicht unterschreibt selbst auf diesem Gerät. Nach dem Abschließen ist der Eintrag gesperrt.')),
+        orig && !ro() ? h('div', { class: 'btnzeile' }, h('button', { class: 'btn gefahr klein', type: 'button', onclick: async () => {
+          if (await ui.confirm(t('Diesen Eintrag endgültig löschen?'), { danger: true, ok: t('Löschen') })) { SB.entries.remove(e.id); dirty = false; sh.close(true); ui.refresh(); ui.toast(t('Eintrag gelöscht.')); }
+        } }, SB.icon('muell'), t('Eintrag löschen'))) : null
+      );
+      sh.body.replaceChildren(form);
+      discBtn.disabled = ro();
+      munitionIn.disabled = ro();
+      drawLock(); drawDisc(); drawMunList(); drawErfassung(); drawWertung(); drawInfo(); drawSerien(); drawSumme(); drawVerlauf(); drawFotos(); drawSig();
+      sh.setActions(null);
+      sh.setTitle(isNew ? t('Neuer Eintrag') : SB.fmtDate(e.datum));
+      footer();
+    }
+
+    // ---------- Speichern / Sperren ----------
+    function missing(forLock) {
+      const m = [];
+      if (!e.datum) m.push(t('Datum'));
+      const dd = SB.disc.get(e.disziplinId);
+      if ((!e.waffeId || !SB.waffen.get(e.waffeId)) && !(dd && dd.art === 'SG')) m.push(t('Waffe'));
+      if (forLock) {
+        if (!e.disziplinId) m.push(t('Disziplin'));
+        if (SB.calc.entry(e).shots <= 0) m.push(t('Schüsse'));
+        if (!String(e.aufsicht || '').trim()) m.push(t('Name der Standaufsicht'));
+        if (!e.signatur) m.push(t('Unterschrift'));
+      }
+      return m;
+    }
+    function save(close) {
+      const m = missing(false);
+      if (m.length) { ui.toast(t('Bitte ergänzen: {l}', { l: m.join(', ') }), true); return false; }
+      e.phasen.forEach((p) => { p.serien = p.serien.filter((s) => s); if (touchedPh.has(p)) p.name = uniquePhaseName(p); });
+      SB.entries.upsert(e);
+      dirty = false;
+      if (close) { sh.close(true); ui.refresh(); ui.toast(t('Eintrag gespeichert.')); }
+      return true;
+    }
+    async function lock() {
+      const m = missing(true);
+      if (m.length) { ui.toast(t('Zum Abschließen fehlt noch: {l}', { l: m.join(', ') }), true); return; }
+      if (!(await ui.confirm(t('Nach dem Abschließen ist der Eintrag gesperrt. Änderungen sind nur über „Entsperren“ möglich – dabei wird die Unterschrift verworfen.'), { ok: t('Abschließen und sperren') }))) return;
+      e.phasen.forEach((p) => { p.serien = p.serien.filter((x) => x); if (touchedPh.has(p)) p.name = uniquePhaseName(p); });
+      await SB.entries.lock(e);
+      SB.entries.upsert(e);
+      dirty = false;
+      sh.close(true);
+      ui.refresh();
+      ui.toast(t('Eintrag abgeschlossen und gesperrt.'));
+      if (SB.sync && SB.sync.onLocked) SB.sync.onLocked(e);
+    }
+    async function unlock() {
+      if (!(await ui.confirm(t('Eintrag entsperren? Die Unterschrift wird verworfen, die Korrektur wird im Verlauf des Eintrags vermerkt.'), { danger: true, ok: t('Entsperren') }))) return;
+      SB.entries.unlock(e);
+      SB.entries.upsert(e);
+      mark();
+      build();
+      ui.toast(t('Eintrag entsperrt – bitte korrigieren und neu unterschreiben.'));
+    }
+    function footer() {
+      if (ro()) {
+        sh.setFooter([h('button', { class: 'btn sek', type: 'button', onclick: unlock }, t('Entsperren (Korrektur)')), h('button', { class: 'btn', type: 'button', onclick: () => sh.close(true) }, t('Schließen'))]);
+      } else {
+        sh.setFooter([h('button', { class: 'btn sek', type: 'button', onclick: () => save(true) }, t('Speichern')), h('button', { class: 'btn', type: 'button', onclick: lock }, SB.icon('schloss'), t('Abschließen'))]);
+      }
+    }
+    if (e.erfassung === 'gesamt' && !ro()) { SB.calc.toGesamt(e); ensureGesamtRows(isNew); }
+    if (isNew) {
+      if (e.waffeId && !e.disziplinId) { const d0 = autoDisc(); if (d0) { e.disziplinId = d0.id; if (!wertungManuell) e.wertung = SB.calc.wertungStd(d0); } }
+      applyTemplate();
+      const w0 = weapon();
+      if (w0 && !e.munition) { e.munition = w0.kaliber || ''; munitionIn.value = e.munition; }
+    }
+    build();
+    if (isNew && !SB.waffen.list().length) ui.toast(t('Lege zuerst eine Waffe an.'));
+  };
+})();
