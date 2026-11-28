@@ -122,6 +122,7 @@
     backup: { title: 'Backup & Austausch', back: true },
     sync: { title: 'Vereinssoftware', back: true },
     info: { title: 'Info', back: true },
+    versionen: { title: 'Versionsverlauf', back: true },
   };
   const TABS = [['buch', 'Schießbuch', 'buch'], ['waffen', 'Waffen', 'waffe'], ['disz', 'Disziplinen', 'ziel'], ['stat', 'Statistik', 'stat'], ['nachweise', 'Nachweise', 'druck']];
 
@@ -187,6 +188,7 @@
       item('backup', t('Backup & Austausch'), () => ui.go('backup')),
       item('sync', t('Vereinssoftware (Sync)'), () => ui.go('sync')),
       item('info', t('Info & Hilfe'), () => ui.go('info')),
+      item('uhr', t('Versionsverlauf'), () => ui.go('versionen')),
       ui.installAvailable() ? item('install', t('App installieren'), () => ui.install()) : null,
       h('div', { style: { padding: '14px 4px 4px' } },
         h('div', { class: 'f' }, h('span', null, t('Sprache')),

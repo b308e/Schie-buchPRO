@@ -279,6 +279,10 @@ details.ausgeschlossen summary,details.doku summary{cursor:pointer;padding:8px 2
 .info-text h3{margin:18px 0 4px}
 .info-text p,.info-text li{font-size:15px;line-height:1.5}
 .info-text ul{padding-left:20px;margin:4px 0}
+.ver{background:var(--papier);border:1px solid var(--linie);border-radius:10px;margin:8px 0;padding:2px 12px}
+.ver summary{display:flex;gap:10px;align-items:center;padding:10px 0;cursor:pointer;font-size:16px}
+.ver-datum{color:var(--muted);font-size:13px;margin-left:auto}
+.ver ul{padding-bottom:10px}
 
 /* Verbände & Kataloge */
 .liste.teile .teil{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px;border-bottom:1px solid var(--linie2);cursor:pointer}
