@@ -131,7 +131,6 @@
     "Leistungsverlauf der Serien": "Performance across the series",
     "Nicht gespeicherte Änderungen verwerfen?": "Discard unsaved changes?",
     "Verwerfen": "Discard",
-    "Disziplin wählen …": "Choose discipline …",
     "Achtung: Die Disziplin ist für {a} vorgesehen, die gewählte Waffe ist eine {b}.": "Note: the discipline is intended for a {a}, the selected firearm is a {b}.",
     "Kurzwaffe": "Handgun",
     "Langwaffe": "Long gun",
@@ -152,7 +151,7 @@
     "Ab drei gewerteten Serien erscheint hier der Leistungsverlauf (Ermüdung).": "From three scored series on, the performance trend (fatigue) appears here.",
     "Scheibe {n}": "Target {n}",
     "Foto entfernen": "Remove photo",
-    "Maximal 6 Fotos je Eintrag.": "Maximum 6 photos per entry.",
+    "Maximal 6 Fotos je Eintrag.": "Maximum 6 photos per entry."
   });
   // --- Teil 2: Eintrag, Disziplinen, Profil, Backup ---
   Object.assign(EN, {
@@ -304,7 +303,7 @@
     "Alles löschen": "Delete everything",
     "Datei konnte nicht gelesen werden.": "The file could not be read.",
     "CSV-Zeilen als neue Einträge importieren? Bereits vorhandene IDs werden übersprungen.": "Import CSV rows as new entries? Existing IDs are skipped.",
-    "{a} Einträge importiert, {s} übersprungen.": "{a} entries imported, {s} skipped.",
+    "{a} Einträge importiert, {s} übersprungen.": "{a} entries imported, {s} skipped."
   });
   // --- Teil 3: Backup-Import, Sync, Info, Nachweise, Statistik, Waffen, Navigation ---
   Object.assign(EN, {
@@ -342,7 +341,6 @@
     "Format & Hinweise für die Vereinssoftware": "Format & notes for the club software",
     "Jeder Aufruf enthält einen JSON-Umschlag mit Schütze, Verein und einer Liste von Einträgen. Die Gegenstelle sollte mit HTTP 2xx antworten und Einträge anhand der „id“ idempotent verarbeiten; „pruefsumme“ ändert sich bei jeder neuen Fassung. Der Browser benötigt eine CORS-Freigabe (Access-Control-Allow-Origin, -Headers und OPTIONS-Antwort) der Gegenstelle.": "Every request contains a JSON envelope with shooter, club and a list of entries. The receiving end should answer with HTTP 2xx and process entries idempotently by “id”; “pruefsumme” changes with every new version. The browser needs a CORS release (Access-Control-Allow-Origin, -Headers and an OPTIONS response) from the receiving end.",
     "Digitales Schießbuch für Sportschützen nach § 14 WaffG. Arbeitet vollständig offline; alle Daten liegen nur auf diesem Gerät.": "Digital shooting log for sport shooters under § 14 WaffG (German Weapons Act). Works fully offline; all data stays on this device.",
-    "{a} DSB- und {b} BDS-Kennziffern": "{a} DSB and {b} BDS discipline codes",
     "So geht’s": "How it works",
     "Waffen im Waffenschrank anlegen – der Schusszähler rechnet automatisch mit.": "Add firearms in the gun safe – the shot counter keeps count automatically.",
     "Neuen Eintrag über das Plus anlegen: Datum, Waffe, Disziplin, Serien (10 Schuss) erfassen. Die Ringe werden je Phase und gesamt summiert.": "Create a new entry with the plus: record date, firearm, discipline and series (10 shots). Rings are summed per phase and in total.",
@@ -456,7 +454,7 @@
     "Rundenwettkampf (Sommerrunde)": "League round (summer)",
     "Rundenwettkampf (Winterrunde)": "League round (winter)",
     "Ligawettkampf": "League match",
-    "Sonstiger Wettkampf": "Other competition",
+    "Sonstiger Wettkampf": "Other competition"
   });
   Object.assign(EN, {
     "Unbekanntes Format: {f}": "Unknown format: {f}",
@@ -535,7 +533,7 @@
     "JSON": "JSON",
     "CSV (Semikolon oder Komma, erste Zeile = Spaltenüberschriften wie beim Export) oder JSON. Gleiche Seriennummer = dieselbe Waffe, es entstehen keine Doppelten.": "CSV (semicolon or comma, first row = column headings as in the export) or JSON. Same serial number = same firearm, so no duplicates are created.",
     "Datei wählen (CSV oder JSON)": "Choose file (CSV or JSON)",
-    "Keine Waffen mit Namen gefunden.": "No firearms with names found.",
+    "Keine Waffen mit Namen gefunden.": "No firearms with names found."
   });
   Object.assign(EN, {
     "Verschlüsselt sichern": "Back up encrypted",
@@ -557,7 +555,7 @@
     "Entschlüssele …": "Decrypting …",
     "Falsches Passwort oder beschädigte Datei.": "Wrong password or damaged file.",
     "Dieses Backup ist verschlüsselt.": "This backup is encrypted.",
-    "Öffnen": "Open",
+    "Öffnen": "Open"
   });
   Object.assign(EN, {
     "Noch keine Client-ID eingetragen.": "No client ID entered yet.",
@@ -623,8 +621,6 @@
     "Fortfahren": "Continue",
     "Der Phasenname war schon vergeben – umbenannt in „{n}“.": "That phase name was already used – renamed to “{n}”.",
     "Die Phase „{n}“ enthält Werte. Wirklich löschen?": "The phase “{n}” contains values. Really delete it?",
-    "Munition (Sorte / Kaliber)": "Ammunition (type / calibre)",
-    "Freiwillig: Sorte, Hersteller oder Los der verschossenen Munition. Für das Schießbuch nach § 14 WaffG ist sie nicht vorgeschrieben; vorbelegt ist das Kaliber der Waffe.": "Optional: type, manufacturer or lot of the ammunition used. Not required for the shooting log under § 14 WaffG; pre-filled with the weapon's calibre.",
     "Voreinstellung bei Ringen": "Default for ring scoring",
     "Gilt für neue Einträge in dieser Disziplin und lässt sich im Eintrag ändern. Bei Ganzringen sind je Serie höchstens Schüsse × 10 Ringe möglich, bei Zehntelringen Schüsse × 10,9.": "Applies to new entries in this discipline and can be changed per entry. With whole rings a series allows at most shots × 10, with decimal rings shots × 10.9.",
     "Ergebnis": "Result",
@@ -655,7 +651,6 @@
     "nur Ringwertung": "ring scoring only",
     "Bestleistung": "Best result",
     "Disziplin wählen (lange drücken)": "Choose discipline (long-press)",
-    "Noch kein abgeschlossener, gewerteter Eintrag in dieser Disziplin.": "No completed, scored entry in this discipline yet.",
     "pro Termin · dicke Linie: gleitender Durchschnitt über 3 Termine": "per session · thick line: moving average over 3 sessions",
     "Ø je Schuss": "Avg. per shot",
     "Die Optik ist als montiert eingetragen. Für diese Disziplin muss sie abmontiert oder unbrauchbar gemacht werden (es darf nur eine Visierung nutzbar sein).": "The optic is entered as mounted. For this discipline it must be removed or made unusable (only one sight may be usable).",
@@ -799,7 +794,6 @@
     "Faktor mind. 100 und Energie höchstens 1300 J laut Anhang SC B (SC 3.01 nennt „kein Mindestfaktor“, das Handbuch ist hier widersprüchlich)": "Factor at least 100 and energy at most 1300 J per appendix SC B (SC 3.01 says “no minimum factor”; the handbook is contradictory here).",
     "TESTVERSION – Beispieldaten, nicht für den Einsatz": "TEST VERSION – sample data, not for real use",
     "Verbände & Kataloge": "Associations & catalogues",
-    "Weitere Programme wie Steel Challenge oder Western schaltest du unter Menü › Verbände & Kataloge dazu.": "Switch on further programmes such as Steel Challenge or Western under Menu › Associations & catalogues.",
     "Keine Disziplinliste gewählt. Wähle unter Menü › Verbände & Kataloge, welche Listen geladen werden.": "No discipline list selected. Choose under Menu › Associations & catalogues which lists are loaded.",
     "Jetzt wählen": "Choose now",
     "Geladene Listen": "Loaded lists",
@@ -814,11 +808,9 @@
     "Offline bereit": "Ready offline",
     "Geladen": "Loaded",
     "ca. {k} KB": "approx. {k} KB",
-    "Zusatzprogramm": "additional programme",
     "Erneut laden": "Reload",
     "Aktiv: {n} Disziplinen aus {k}": "Active: {n} disciplines from {k}",
     "Keine Liste gewählt – es stehen nur eigene Disziplinen zur Verfügung.": "No list selected – only your own disciplines are available.",
-    "Hier wählst du, welche Disziplinlisten die App lädt und für den Offline-Betrieb auf diesem Gerät speichert. Vorgewählt sind DSB und BDS-SP (das BDS-Standardprogramm). Weitere Programme wie Steel Challenge und Western schaltest du bei Bedarf dazu.": "Here you choose which discipline lists the app loads and stores on this device for offline use. DSB and BDS-SP (the BDS standard programme) are preselected. Further programmes such as Steel Challenge and Western can be switched on when needed.",
     "Testversion: Der Katalog enthält nur vier Beispieldisziplinen.": "Test version: the catalogue contains only four sample disciplines.",
     "Vorhandene Einträge im Schießbuch bleiben immer lesbar – auch wenn ihre Liste abgewählt wird.": "Existing logbook entries always stay readable – even if their list is deselected.",
     "Eigene Listen": "Own lists",
@@ -837,5 +829,76 @@
     "Kennziffernliste 07/2026 (Handbuch Western noch nicht ausgewertet)": "Code list 07/2026 (Western handbook not yet evaluated)",
     "DSB – Deutscher Schützenbund": "DSB – German Shooting Federation",
     "Kennzahlenliste DSB (inkl. Armbrust und Bogen als Sportgeräte)": "DSB code list (incl. crossbow and bow as sports equipment)"
+  });
+  // Runde 0.16: Version, Anleitungen, Disziplin-Auswahl, Kaliber, Basisliste, Ablaufteile, Kennzahlen und Trend
+  Object.assign(EN, {
+    "Zentralfeuer laut Anhang SC B": "Centrefire per Annex SC B",
+    "mindestens {k}": "at least {k}",
+    "bis {k}": "up to {k}",
+    "über {k}": "over {k}",
+    "Das Kaliber der Waffe „{k}“ passt nicht zur Vorgabe der Disziplin ({v}).": "The firearm's calibre “{k}” does not match the discipline's requirement ({v}).",
+    "Zentralfeuer": "Centrefire",
+    "Komplett": "Complete",
+    "Schießbuch · Version {v}": "Shooting log · version {v}",
+    "Disziplin suchen": "Search discipline",
+    "Die Disziplin lässt mehrere Kaliber zu ({v}). Vorgegeben ist das Kaliber der Waffe.": "The discipline allows several calibres ({v}). The firearm's calibre is preset.",
+    "Die Disziplin lässt mehrere Kaliber zu. Vorgegeben ist das Kaliber der Waffe.": "The discipline allows several calibres. The firearm's calibre is preset.",
+    "Kaliber: {k}": "Calibre: {k}",
+    "Munition: {m}": "Ammunition: {m}",
+    "— Disziplin wählen —": "— Choose discipline —",
+    "— keine passende Disziplin geladen —": "— no matching discipline loaded —",
+    "Aktuell gewählt": "Currently selected",
+    "Favoriten und zuletzt verwendet": "Favourites and recently used",
+    "Eigene Disziplinen": "Own disciplines",
+    "{g} · passend zur Waffe": "{g} · matching the firearm",
+    "Weitere Disziplinen suchen oder Listen laden …": "Search more disciplines or load lists …",
+    "Angezeigt werden Disziplinen, die zu Waffenart und Kaliber passen.": "Showing disciplines that match the firearm type and calibre.",
+    "Eigen": "Own",
+    "Ganzes Programm. Zählt für den Ø und für die Bestleistung.": "Full programme. Counts towards the average and the personal best.",
+    "Nur der Teil {n}. Zählt für den Ø {n}, nicht für den Gesamt-Ø und nicht für die Bestleistung.": "Only the {n} part. Counts towards the {n} average, not the overall average and not the personal best.",
+    "Eigener Ablauf ohne Wertung: bleibt im Schießbuch und die Schüsse zählen für die Waffe, aber nicht für Ø und Bestleistung.": "Own sequence without scoring: stays in the shooting log and the shots count for the firearm, but not for the average or personal best.",
+    "Ablauf": "Sequence",
+    "Beim Wechsel des Ablaufs werden die eingetragenen Werte gelöscht. Fortfahren?": "Changing the sequence deletes the values entered. Continue?",
+    "Für einen eigenen Ablauf gibt es keine Vorgabe – Serien von Hand hinzufügen.": "An own sequence has no preset – add series manually.",
+    "Anleitung OneDrive": "OneDrive guide",
+    "Anleitung Google Drive": "Google Drive guide",
+    "Im Browser öffnen": "Open in browser",
+    "Ausführliche Anleitung mit Links und Fehlermeldungen": "Detailed guide with links and error messages",
+    "Kurzfassung:": "Short version:",
+    "Weitere Listen (DSB, BDS-SP, Steel Challenge, Western) lädst du oben über „Listen nachladen“ oder unter Menü › Verbände & Kataloge.": "Load further lists (DSB, BDS-SP, Steel Challenge, Western) above via “Load lists” or under Menu › Associations & catalogues.",
+    "Listen nachladen:": "Load lists:",
+    "{k} geladen: {n} Disziplinen, jetzt auch offline verfügbar.": "{k} loaded: {n} disciplines, now also available offline.",
+    "{k} wird geladen …": "Loading {k} …",
+    "Version {v}": "Version {v}",
+    "{a} DSB- und {b} BDS-Kennziffern geladen": "{a} DSB and {b} BDS codes loaded",
+    "Präzision": "Precision",
+    "Duell": "Duel",
+    "Zeitserie": "Timed series",
+    "Eigener Ablauf": "Own sequence",
+    "Duell/Zeitserie": "Duel/timed series",
+    "aus {n} Schuss": "from {n} shots",
+    "Gewertete Schüsse aus vollständigen Programmen": "Scored shots from complete programmes",
+    "Noch kein vollständiges Programm – nur Teilabläufe.": "No complete programme yet – partial sequences only.",
+    "Noch kein abgeschlossenes, vollständiges Programm in dieser Disziplin.": "No signed-off complete programme in this discipline yet.",
+    "Gesamt": "Overall",
+    "bis Schuss {n}": "up to shot {n}",
+    "x-Achse: geschossene Schüsse ({n} insgesamt) · dicke Linie: Ø der letzten {w} Schuss": "x-axis: shots fired ({n} in total) · thick line: average of the last {w} shots",
+    "Basis": "Basis",
+    "Jeder Punkt steht an der Stelle der bis dahin geschossenen Schüsse. Die dicke Linie ist der Ø der letzten Schüsse – ein Termin mit vielen Schüssen zählt mehr als ein kurzer.": "Each point sits at the number of shots fired up to then. The thick line is the average of the most recent shots – a session with many shots weighs more than a short one.",
+    "Jeder Punkt ist ein Termin. Die dicke Linie ist der gleitende Durchschnitt über 3 Termine.": "Each point is a session. The thick line is the moving average over 3 sessions.",
+    "Gesamt nutzt nur vollständige Programme. Präzision und Duell/Zeitserie nutzen Trainings mit diesem Ablaufteil und die entsprechende Phase vollständiger Programme. Eigene Abläufe zählen nicht.": "Overall uses complete programmes only. Precision and duel/timed series use training sessions with that part and the matching phase of complete programmes. Own sequences do not count.",
+    "nach Schüssen": "by shots",
+    "Lange drücken oder Enter: Darstellung wählen": "Long press or Enter: choose view",
+    "Für den Verlauf „{t}“ werden mindestens zwei Termine mit diesem Ablaufteil benötigt.": "The “{t}” trend needs at least two sessions with this part.",
+    "Lange drücken: Darstellung wählen": "Long press: choose view",
+    "Ø gesamt": "Avg. overall",
+    "Ø Präzision": "Avg. precision",
+    "Ø Duell/Zeit": "Avg. duel/timed",
+    "immer geladen": "always loaded",
+    "Enthält: {l}": "Contains: {l}",
+    "Hier wählst du, welche Disziplinlisten die App lädt und für den Offline-Betrieb auf diesem Gerät speichert. Immer geladen ist die Basisliste mit 2.53, 2.40, 1001 und 1101. Die vollständigen Listen DSB und BDS-SP (das BDS-Standardprogramm) sowie Steel Challenge und Western schaltest du bei Bedarf dazu.": "Choose which discipline lists the app loads and stores on this device for offline use. The basic list with 2.53, 2.40, 1001 and 1101 is always loaded. Add the full DSB and BDS-SP lists (the BDS standard programme) as well as Steel Challenge and Western when needed.",
+    "Basisliste (immer geladen)": "Basic list (always loaded)",
+    "DSB-Kennzahlenliste und BDS-Kennziffernliste 07/2026; 1001/1101 nach Angabe des Vereins": "DSB code list and BDS code list 07/2026; 1001/1101 as stated by the club",
+    "Ablauf nach Angabe des Vereins: 1001 hat 20 Schuss nur Präzision, 1101 zusätzlich eine Zeitserie. Noch gegen Kennziffernliste und Sporthandbuch zu prüfen.": "Sequence as stated by the club: 1001 has 20 shots precision only, 1101 adds a timed series. Still to be checked against the code list and the sport handbook."
   });
 })();

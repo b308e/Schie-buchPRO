@@ -192,7 +192,8 @@
         h('div', { class: 'f' }, h('span', null, t('Sprache')),
           ui.seg([['de', 'Deutsch'], ['en', 'English']], SB.lang, (v) => { sh.close(true); ui.setLang(v); })),
         h('div', { class: 'f' }, h('span', null, t('Darstellung')),
-          ui.seg([['auto', t('Automatisch')], ['light', t('Hell')], ['dark', t('Dunkel')]], SB.state.settings.theme, (v) => { SB.state.settings.theme = v; SB.persist(); ui.applyTheme(); })))
+          ui.seg([['auto', t('Automatisch')], ['light', t('Hell')], ['dark', t('Dunkel')]], SB.state.settings.theme, (v) => { SB.state.settings.theme = v; SB.persist(); ui.applyTheme(); }))),
+      h('div', { class: 'menu-version', 'data-version': SB.VERSION }, t('Schießbuch · Version {v}', { v: SB.VERSION }))
     );
     sh.body.append(body);
   };

@@ -7,6 +7,7 @@
   --font-d:"Bahnschrift","DIN Alternate","DIN Condensed","Arial Narrow",ui-sans-serif,system-ui,sans-serif;
   --tab-h:62px; --kopf-h:54px;
   --med-bronze:#A24E14; --med-silber:#3F6285; --med-gold:#7A6500;
+  --avg-bronze:#A24E14; --avg-silber:#3F6285; --avg-gold:#7A6500;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
@@ -15,6 +16,7 @@
     --messing:#D8AC4E; --messing-f:#D8AC4E; --rot:#E2655E; --gruen:#5DB88A; --feld:#1D2227;
     --kopf:#0B0D0F; --kopf-text:#E9ECE7; --fokus:#7DAEF5; color-scheme:dark;
     --med-bronze:#E8A46B; --med-silber:#C9D0D8; --med-gold:#F2C94C;
+    --avg-bronze:#E8A46B; --avg-silber:#C9D0D8; --avg-gold:#F2C94C;
   }
 }
 :root[data-theme="dark"]{
@@ -22,6 +24,7 @@
   --messing:#D8AC4E; --messing-f:#D8AC4E; --rot:#E2655E; --gruen:#5DB88A; --feld:#1D2227;
   --kopf:#0B0D0F; --kopf-text:#E9ECE7; --fokus:#7DAEF5; color-scheme:dark;
   --med-bronze:#E8A46B; --med-silber:#C9D0D8; --med-gold:#F2C94C;
+  --avg-bronze:#E8A46B; --avg-silber:#C9D0D8; --avg-gold:#F2C94C;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--karton);color:var(--ink);font:16px/1.45 var(--font);-webkit-text-size-adjust:100%}
@@ -165,6 +168,7 @@ h3{font:700 17px/1.2 var(--font-d);margin:20px 0 8px}
 .sheet-fuss{padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);border-top:1px solid var(--linie);background:var(--papier);display:flex;gap:10px}
 .sheet-fuss>*{flex:1}
 .menu-liste a,.menu-liste button{display:flex;align-items:center;gap:12px;width:100%;padding:14px 4px;border:0;border-bottom:1px solid var(--linie2);background:transparent;text-align:left;text-decoration:none;color:var(--ink);cursor:pointer;min-height:52px}
+.menu-version{padding:16px 4px 2px;font-size:12.5px;color:var(--muted);text-align:center}
 .menu-liste svg{width:22px;height:22px;color:var(--muted);flex:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 84px);z-index:70;background:var(--ink);color:var(--papier);padding:11px 16px;border-radius:10px;
   max-width:min(92vw,520px);box-shadow:0 8px 24px rgba(0,0,0,.3);font-size:14.5px}
@@ -228,6 +232,19 @@ table.tab td.r,table.tab th.r{text-align:right}
 .kz-best.medal-gold{color:var(--med-gold)}
 .kz-best.medal-bronze small,.kz-best.medal-silber small,.kz-best.medal-gold small,
 .kz-best.medal-bronze .kz-titel,.kz-best.medal-silber .kz-titel,.kz-best.medal-gold .kz-titel{color:inherit}
+/* Ø-Kachel: Ø groß und dominant, Schusszahl klein oben rechts; belegt zwei Spalten und zwei Zeilen neben Schüsse/Termine */
+.kz-avg{grid-column:1/span 2;grid-row:span 2;padding-right:30px;display:flex;flex-direction:column;justify-content:center}
+.kz-avg b{font-size:46px;margin:14px 0 4px}
+.kz-avg .kz-schuss{position:absolute;top:7px;right:28px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.kz-avg .kz-teile{color:var(--ink);font-size:12.5px}
+/* Farbstufen des Ø (eigenes System, unabhängig von den Medaillenfarben der Anlässe): nur der Text des Ø-Werts */
+.avg-bronze{color:var(--avg-bronze)}
+.avg-silber{color:var(--avg-silber)}
+.avg-gold{color:var(--avg-gold)}
+table.tab td.avg-bronze,table.tab td.avg-silber,table.tab td.avg-gold{font-weight:700}
+.verlauf.kz-wahl{padding-right:10px}
+.verlauf.kz-wahl .kz-pick{top:9px;right:9px}
+.verlauf-leer{position:relative;cursor:pointer}
 .quartale{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
 .q{border:1px solid var(--linie);border-radius:8px;padding:6px;background:var(--papier);text-align:center;font-size:12.5px}
 .q b{display:block;font:700 19px var(--font-d)}
@@ -276,3 +293,14 @@ details.ausgeschlossen summary,details.doku summary{cursor:pointer;padding:8px 2
 /* Testversion (Einzeldatei mit Beispieldaten) */
 .testband{position:sticky;top:0;z-index:30;height:26px;box-sizing:border-box;background:#8A1C17;color:#fff;font:600 12.5px/18px var(--font);padding:4px 12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.test .kopf{top:26px}
+
+/* Anleitungen (Cloud) im Fenster */
+.sheet.anleitung .sheet-body{padding:0;overflow:hidden;display:flex}
+.anleitung-frame{flex:1;width:100%;min-height:70vh;border:0;background:var(--karton)}
+.disc-zeile{display:flex;gap:8px;align-items:stretch}
+.disc-zeile select{flex:1;min-width:0}
+.disc-suche{flex:none;min-width:48px;padding:0 12px}
+.disc-suche svg{width:20px;height:20px}
+.kal-info{font-size:12.5px;color:var(--muted);margin:-6px 2px 12px}
+.ladeleiste{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 2px 10px;font-size:13.5px}
+.ladeleiste .chip{min-height:34px}

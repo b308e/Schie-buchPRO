@@ -21,6 +21,24 @@
       h('li', null, t('Die „Anwendungs-ID (Client)“ unten einfügen.')));
   }
 
+  // Ausführliche Anleitung (eigene HTML-Seite, offline verfügbar) im Fenster der App anzeigen
+  const ANLEITUNG = { google: 'anleitung/google-drive.html', onedrive: 'anleitung/onedrive.html' };
+  SB.anleitungUrl = function (pid) {
+    const q = new URLSearchParams();
+    if (pid === 'onedrive') q.set('ru', K.redirectUri()); else q.set('o', location.origin);
+    const th = SB.state.settings.theme;
+    if (th === 'light' || th === 'dark') q.set('theme', th);
+    return ANLEITUNG[pid === 'onedrive' ? 'onedrive' : 'google'] + '?' + q.toString();
+  };
+  SB.openAnleitung = function (pid) {
+    const url = SB.anleitungUrl(pid);
+    const sh = ui.sheet({ title: pid === 'onedrive' ? t('Anleitung OneDrive') : t('Anleitung Google Drive'),
+      actions: h('a', { class: 'btn sek klein', href: url, target: '_blank', rel: 'noopener' }, t('Im Browser öffnen')) });
+    sh.el.classList.add('anleitung');
+    sh.body.append(h('iframe', { class: 'anleitung-frame', src: url, title: pid === 'onedrive' ? t('Anleitung OneDrive') : t('Anleitung Google Drive') }));
+    return sh;
+  };
+
   SB.cloudSection = function (getFotos) {
     const C = SB.state.settings.cloud;
     const box = h('div');
@@ -78,6 +96,8 @@
         !K.secureContext() ? h('div', { class: 'hinweis warn' }, t('Die Cloud-Anbindung funktioniert nur, wenn die App über https (oder localhost) geöffnet wurde, nicht aus einer einzelnen Datei.')) : null,
         h('details', { class: 'doku', open: !ok },
           h('summary', null, ok ? t('Einrichtung ändern') : t('Einrichtung (einmalig)')),
+          h('div', { class: 'btnzeile' }, h('button', { class: 'btn sek klein', type: 'button', 'data-anleitung': pid, onclick: () => SB.openAnleitung(pid) }, SB.icon('info'), t('Ausführliche Anleitung mit Links und Fehlermeldungen'))),
+          h('div', { class: 'muted', style: { fontSize: '13px', margin: '6px 0 2px' } }, t('Kurzfassung:')),
           steps(pid),
           ui.field(pid === 'google' ? t('Google Client-ID') : t('Anwendungs-ID (Client)'), ui.text(C[pid].clientId || '', (v) => { C[pid].clientId = v.trim(); SB.save(); }, { autocomplete: 'off', placeholder: pid === 'google' ? '123456-abc.apps.googleusercontent.com' : '00000000-0000-0000-0000-000000000000' }), t('Die Client-ID ist kein Geheimnis, sondern nur die Kennung deiner App-Registrierung. Ein Client-Geheimnis wird nicht benötigt.')),
           pid === 'onedrive' ? ui.field(t('Verzeichnis (optional)'), ui.text(C.onedrive.tenant || 'common', (v) => { C.onedrive.tenant = v.trim() || 'common'; SB.save(); }, { autocomplete: 'off' }), t('„common“ lässt private und Arbeitskonten zu.')) : null,

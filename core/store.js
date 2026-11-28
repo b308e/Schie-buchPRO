@@ -15,6 +15,8 @@
         defaultOrt: '',
         erfassung: 'serien',
         statDisz: '',
+        trend: 'termin',
+        trendTeil: 'gesamt',
         teile: null,
         quartal: 'kalender',
         cloud: { provider: 'google', google: { clientId: '' }, onedrive: { clientId: '', tenant: 'common' }, keep: 0, last: null },
@@ -251,6 +253,107 @@
       out.push({ k: 'kaliber', info: true, msg: t('Das Kaliber „{k}“ steht nicht in der Liste des Anhangs SC B (9x19, 9x21, 9x23, .38 Super Auto, .38 Special, .38 S&W, .40 S&W, .44 Special, .45 ACP, .45 Long Colt). Der Range Master kann weitere Kaliber zulassen.', { k: w.kaliber }) });
     }
   }
+  // ---- Kaliber: grobe Einordnung für Auswahl und Hinweise ----
+  // Klasse: 'luft' (Luftdruck 4,5 mm), 'kk' (Randfeuer .22 / 5,6 mm, .17 HMR), 'gk' (Zentralfeuer), '' = nicht erkennbar.
+  // mm: Geschossdurchmesser, soweit erkennbar (Zollangaben werden umgerechnet, .38/.357 = 9,07 mm).
+  const ZOLL = { 38: 9.07, 357: 9.07, 380: 9.0, 45: 11.43, 44: 10.9, 40: 10.16, 41: 10.4, 32: 7.9, 30: 7.62, 308: 7.62, 223: 5.56, 25: 6.35, 300: 7.62, 303: 7.9, 270: 6.9, 243: 6.2, 50: 12.7 };
+  const kalText = (s) => String(s || '').toLowerCase().replace(/,/g, '.').replace(/\s+/g, ' ').trim();
+  function kalMm(x) {
+    let m = /(?:^|[^\d.])\.(\d{2,3})(?!\d)/.exec(x);
+    if (m) return ZOLL[+m[1]] || Math.round((+('0.' + m[1])) * 25.4 * 100) / 100;
+    m = /(\d{1,2}(?:\.\d{1,2})?)\s*(?:mm|x\s*\d)/.exec(x);
+    if (m) return +m[1];
+    m = /(?:^|\s)(\d{1,2}(?:\.\d{1,2})?)(?=\s|$)/.exec(x);
+    return m && +m[1] >= 4 && +m[1] <= 13 ? +m[1] : null;
+  }
+  // Kaliberangabe einer Waffe (Freitext aus dem Waffenschrank)
+  dz.kalNorm = function (s) {
+    const x = kalText(s);
+    if (!x) return { klasse: '', mm: null };
+    if (/(^|[^\d.])4\.5\s*mm|(^|[^\d])\.177|diabolo|luft/.test(x)) return { klasse: 'luft', mm: 4.5 };
+    if (/(^|[^\d])\.?22(?![\d])|5\.6\s*mm|lfb|\.17\s*hmr|winmag|wmr/.test(x) && !/\.22[0-9]|hornet/.test(x)) return { klasse: 'kk', mm: 5.6 };
+    const mm = kalMm(x);
+    return { klasse: mm ? 'gk' : '', mm };
+  };
+  // Kaliber-Vorgabe einer Disziplin: { klasse, mm (genau), min, max, mehrere, text }
+  dz.kalVorgabe = function (d) {
+    const out = { klasse: '', mm: null, min: null, max: null, mehrere: false, text: '' };
+    if (!d || d.art === 'SG') return out;
+    if (Array.isArray(d.kaliber) && d.kaliber.length) {
+      const ks = d.kaliber.map(dz.kalNorm);
+      out.klasse = ks.every((k) => k.klasse === ks[0].klasse) ? ks[0].klasse : '';
+      out.mehrere = d.kaliber.length > 1;
+      out.text = d.kaliber.join(', ');
+      if (!out.mehrere) out.mm = ks[0].mm;
+      out.liste = d.kaliber.slice();
+      return out;
+    }
+    if (d.kal === 'rf') return Object.assign(out, { klasse: 'kk', mm: 5.6, text: '.22 lr / 5,6 mm' });
+    if (d.kal === 'zf') return Object.assign(out, { klasse: 'gk', mehrere: true, text: t('Zentralfeuer laut Anhang SC B') });
+    const raw = d.info && d.info.kaliber ? String(d.info.kaliber) : '';
+    if (raw) {
+      const x = kalText(raw);
+      out.text = raw;
+      if (/^4\.5 mm$|^4\.5 mm\b/.test(x) && !/bolzen/.test(x)) return Object.assign(out, { klasse: 'luft', mm: 4.5 });
+      if (/bolzen|pfeil|schrot|12\/70|rundkugel|beliebig/.test(x)) return out;
+      if (/\.22|5\.6 mm/.test(x)) return Object.assign(out, { klasse: 'kk', mm: 5.6 });
+      let m = /(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*mm/.exec(x);
+      if (m) return Object.assign(out, { klasse: 'gk', min: +m[1], max: +m[2], mehrere: +m[1] !== +m[2] && +m[2] - +m[1] > 0.05 });
+      m = /≤\s*(\d+(?:\.\d+)?)/.exec(x);
+      if (m) return Object.assign(out, { klasse: 'gk', max: +m[1], mehrere: true });
+      m = /≥\s*(\d+(?:\.\d+)?)/.exec(x);
+      if (m) return Object.assign(out, { klasse: 'gk', min: +m[1], mehrere: true });
+      const mm = kalMm(x);
+      if (mm) return Object.assign(out, { klasse: 'gk', mm });
+      return out;
+    }
+    // BDS: Angaben stehen in der Waffenbezeichnung
+    const w = kalText(d.waffe);
+    if (!w) return out;
+    out.text = '';
+    if (/\.22|5\.6 mm|kleinkaliber|\bkk\b|winmag|\.17 hmr/.test(w)) { out.text = /winmag|\.17/.test(w) ? '.22 WinMag / .17 HMR' : '.22 / 5,6 mm'; return Object.assign(out, { klasse: 'kk', mm: 5.6, mehrere: /winmag|\.17/.test(w) }); }
+    let m = /mindestens\s*(\.\d{2,3}|\d+(?:\.\d+)?\s*mm)/.exec(w);
+    if (m) { const v = kalMm(' ' + m[1]); return Object.assign(out, { klasse: 'gk', min: v, mehrere: true, text: t('mindestens {k}', { k: m[1].trim() }) }); }
+    m = /(bis|über|ü\.)\.?\s*(\.\s?\d{2,3}|\d+(?:\.\d+)?\s*mm)/.exec(w);
+    if (m) {
+      const v = kalMm(' ' + m[2].replace(/\s/g, ''));
+      const bis = m[1] === 'bis';
+      return Object.assign(out, { klasse: 'gk', min: bis ? null : v, max: bis ? v : null, ueber: !bis, mehrere: true, text: (bis ? t('bis {k}', { k: m[2].trim() }) : t('über {k}', { k: m[2].trim() })) });
+    }
+    if (/standardkaliber|magnum|kurzwaffenpatrone|\(alle\)/.test(w)) return Object.assign(out, { klasse: 'gk', mehrere: true });
+    const mm = /\.\d{2,3}/.test(w) ? kalMm(w) : null;
+    if (mm) return Object.assign(out, { klasse: 'gk', mm });
+    return out;
+  };
+  // Passt das Kaliber der Waffe zur Disziplin? 2 = passt, 1 = nicht prüfbar, 0 = passt nicht
+  dz.kalPasst = function (d, w) {
+    if (!d || !w || !w.kaliber) return 1;
+    const v = dz.kalVorgabe(d);
+    if (!v.klasse) return 1;
+    const k = dz.kalNorm(w.kaliber);
+    if (!k.klasse) return 1;
+    if (v.klasse !== k.klasse) return 0;
+    if (v.klasse !== 'gk' || !k.mm) return 2;
+    const tol = 0.15;
+    if (v.mm) return Math.abs(v.mm - k.mm) <= tol ? 2 : 0;
+    if (v.min != null && (v.ueber ? k.mm <= v.min + 0.1 : k.mm < v.min - tol)) return 0;
+    if (v.max != null && k.mm > v.max + tol) return 0;
+    return 2;
+  };
+  // Mehrere Kaliber zulässig? Dann wird im Eintrag nach dem geschossenen Kaliber gefragt.
+  dz.mehrKaliber = (d) => dz.kalVorgabe(d).mehrere;
+  // Kaliber einer Waffe (bei Wechselsystemen mehrere, z. B. „9 mm Luger / .22 lr“)
+  SB.waffen.kaliberListe = (w) => (w && w.kaliber ? String(w.kaliber).split(/\s*(?:\/|;|\+|\bund\b|\boder\b)\s*/).map((x) => x.trim()).filter(Boolean) : []);
+  // Disziplinen, die zur Waffe passen (Waffenart und Kaliber). Ohne Waffe: alle. Reihenfolge wie im Katalog.
+  dz.fuerWaffe = function (w) {
+    return dz.list().filter((d) => {
+      if (!w) return true;
+      if (d.art === 'SG') return false;
+      if (w.art && d.art !== w.art && !(d.artAuch && d.artAuch.indexOf(w.art) >= 0)) return false;
+      return dz.kalPasst(d, w) > 0;
+    });
+  };
+
   // Hinweise zu Disziplin und Waffe – nur wenn beide Werte vorhanden sind; fehlende Angaben ergeben nie einen Hinweis.
   dz.check = function (d, w) {
     const out = [];
@@ -284,6 +387,7 @@
       if ((d.mag.min && m < d.mag.min) || (d.mag.max && m > d.mag.max)) out.push({ k: 'mag', msg: t('Die Magazin-/Trommelkapazität von {a} Patronen liegt außerhalb der Vorgabe ({r}).', { a: nf(m), r: magText(d.mag) }) });
     }
     if (d.kal && w.kaliber) kaliberCheck(d, w, out);
+    else if (w.kaliber && dz.kalPasst(d, w) === 0) { const v = dz.kalVorgabe(d); out.push({ k: 'kaliber', msg: t('Das Kaliber der Waffe „{k}“ passt nicht zur Vorgabe der Disziplin ({v}).', { k: w.kaliber, v: v.text || (v.klasse === 'kk' ? '.22 / 5,6 mm' : v.klasse === 'luft' ? '4,5 mm' : t('Zentralfeuer')) }) }); }
     // Visierung: es darf immer nur eine Visierung nutzbar sein; Teile dürfen vor dem Wettkampf abmontiert oder unbrauchbar gemacht werden
     const optics = SB.waffen.optics(w), opens = SB.waffen.opens(w);
     const sights = SB.waffen.sights(w);
@@ -508,15 +612,88 @@
   // Anzeigewert: Ringe/Punkte je Schuss, bei Treffern die Trefferquote in Prozent
   calc.perShot = (sum, shots, unit) => (shots > 0 ? (unit === 'treffer' ? (sum / shots) * 100 : sum / shots) : null);
   calc.fmtPerShot = (v, unit) => (v == null ? '–' : unit === 'treffer' ? SB.fmtNum(v, 1) + ' %' : SB.fmtNum(v, 2));
+  // Farbstufe des Ø je Schuss (Ringwertung), eigenes System neben den Medaillenfarben der Anlässe.
+  // Grenzen auf zwei Nachkommastellen gerundet: Kurzwaffe bis 7,90 normal, 7,91–8,40 Bronze, 8,41–8,80 Silber, ab 8,81 Gold;
+  // Langwaffe bis 8,39 normal, 8,40–8,99 Bronze, 9,00–9,59 Silber, ab 9,60 Gold.
+  SB.AVG_STUFEN = { KW: [7.91, 8.41, 8.81], LW: [8.4, 9.0, 9.6] };
+  calc.avgStufe = function (avg, art) {
+    const g = SB.AVG_STUFEN[art];
+    if (avg == null || !g) return '';
+    const r = Math.round(avg * 100 + 1e-9) / 100;
+    return r >= g[2] ? 'gold' : r >= g[1] ? 'silber' : r >= g[0] ? 'bronze' : '';
+  };
+  // Waffenart (KW/LW) einer Menge von Einträgen für die Farbstufe. Keine Stufe bei gemischten Arten, anderer Einheit
+  // oder Zehntelwertung (die Grenzen gelten für ganze Ringe).
+  calc.avgArt = function (list) {
+    let art = '';
+    for (const e of list) {
+      if (calc.unitOf(e) !== 'ringe' || e.wertung === 'zehntel') return '';
+      const d = SB.entries.discOf(e), w = SB.entries.waffeOf(e);
+      const a = d && (d.art === 'KW' || d.art === 'LW') ? d.art : w && (w.art === 'KW' || w.art === 'LW') ? w.art : '';
+      if (!a || (art && a !== art)) return '';
+      art = a;
+    }
+    return art;
+  };
   calc.avgLabel = (unit) => (unit === 'treffer' ? SB.t('Trefferquote') : unit === 'punkte' ? SB.t('Ø Punkte je Schuss') : SB.t('Ø Ringe je Schuss'));
-  // Bestleistung: höchste Gesamtzahl eines gewerteten, abgeschlossenen Eintrags in genau dieser Disziplin (ohne Disziplin: keine)
+  // ---- Ablaufteile (nur im Training): Präzision, Duell/Zeitserie oder eigener Ablauf ----
+  // Ohne Feld „ablauf“ ist ein Eintrag ein vollständiges Programm. Wettkämpfe sind immer vollständig.
+  SB.ABLAUF = ['praezision', 'duell', 'eigen'];
+  SB.ablaufOf = (e) => (e && e.anlass === 'training' && SB.ABLAUF.indexOf(e.ablauf) >= 0 ? e.ablauf : '');
+  const RX_PRAEZ = /pr[äa]e?zision|precision/i;
+  const RX_DUELL = /duell|duel|zeit|intervall|schnell|rapid|20 sek/i;
+  // Phasenname (gespeichert, deutsch) eines Ablaufteils; der zweite Teil heißt je nach Disziplin Duell, Zeitserie, Intervall …
+  SB.ablaufPhasen = function (k, d) {
+    const ph = (d && d.phasen) || [];
+    if (k === 'praezision') return [ph.find((x) => RX_PRAEZ.test(x)) || 'Präzision'];
+    if (k === 'duell') return [ph.find((x, i) => i > 0 && !RX_PRAEZ.test(x)) || 'Duell'];
+    if (k === 'eigen') return ['Eigener Ablauf'];
+    return ph.length ? ph.slice() : ['Serien'];
+  };
+  SB.ablaufName = (k, d) => (k ? t(SB.ablaufPhasen(k, d)[0]) : t('Komplett'));
+  // Teil einer Phase eines vollständigen Programms
+  const phaseTeil = (name) => (RX_PRAEZ.test(name || '') ? 'praezision' : RX_DUELL.test(name || '') ? 'duell' : '');
+  // Wertungsanteile eines Eintrags für Ø und Trend:
+  //  vollständiges Programm → „gesamt“ und je erkannter Phase „praezision“ bzw. „duell“; Ablaufteil → nur dieser Teil; eigener Ablauf → nichts
+  calc.anteile = function (e, c) {
+    c = c || calc.entry(e);
+    const a = SB.ablaufOf(e);
+    if (a === 'eigen') return [];
+    if (a) return c.scored > 0 ? [{ teil: a, rings: c.rings, shots: c.scored }] : [];
+    const out = [];
+    // Gesamt nur, wenn alle Phasen geschossen sind; sonst zählen nur die vorhandenen Phasen für ihren Teil
+    if (calc.vollstaendig(e, c)) out.push({ teil: 'gesamt', rings: c.rings, shots: c.scored });
+    if (c.phasen.length > 1) c.phasen.forEach((p) => { const k = phaseTeil(p.name); if (k && p.shots > 0) out.push({ teil: k, rings: p.rings, shots: p.shots }); });
+    return out;
+  };
+  // Zählt der Eintrag als vollständiges Programm (Bestleistung)? Training-Teilabläufe und eigene Abläufe nicht;
+  // bei mehreren Phasen müssen alle Phasen gewertete Schüsse haben (Präzision und Duell).
+  calc.vollstaendig = function (e, c) {
+    if (SB.ablaufOf(e)) return false;
+    c = c || calc.entry(e);
+    if (!(c.scored > 0)) return false;
+    return c.phasen.length < 2 || c.phasen.every((p) => p.shots > 0);
+  };
+  // Durchschnitt über eine Menge von Einträgen je Teil: { gesamt: { rings, shots, n, avg }, praezision: …, duell: … }
+  calc.teilSchnitt = function (list) {
+    const out = {};
+    list.forEach((e) => calc.anteile(e).forEach((x) => {
+      const o = out[x.teil] || (out[x.teil] = { rings: 0, shots: 0, n: 0 });
+      o.rings += x.rings; o.shots += x.shots; o.n++;
+    }));
+    Object.keys(out).forEach((k) => { out[k].avg = out[k].shots ? out[k].rings / out[k].shots : null; });
+    return out;
+  };
+
+  // Bestleistung: höchste Gesamtzahl eines gewerteten, abgeschlossenen Eintrags in genau dieser Disziplin (ohne Disziplin: keine).
+  // Nur vollständige Programme zählen (Gesamtwertung aus Präzision und Duell), nie ein einzelner Ablaufteil.
   calc.bestleistung = function (discId) {
     if (!discId) return null;
     let best = null;
     SB.state.eintraege.forEach((e) => {
       if (!e.locked || e.disziplinId !== discId) return;
       const c = calc.entry(e);
-      if (!(c.scored > 0)) return;
+      if (!calc.vollstaendig(e, c)) return;
       const avg = c.rings / c.scored;
       const better = !best || c.rings > best.c.rings || (c.rings === best.c.rings && (avg > best.avg || (avg === best.avg && e.datum > best.e.datum)));
       if (better) best = { e, c, avg };

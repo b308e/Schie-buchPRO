@@ -8,7 +8,7 @@
     const li = (...a) => h('li', null, ...a);
     main.append(h('div', { class: 'info-text' },
       h('p', null, t('Digitales Schießbuch für Sportschützen nach § 14 WaffG. Arbeitet vollständig offline; alle Daten liegen nur auf diesem Gerät.')),
-      h('div', { class: 'status' }, 'Version ' + SB.VERSION + ' · ' + t('{a} DSB- und {b} BDS-Kennziffern', { a: nDSB, b: nBDS })),
+      h('div', { class: 'status info-version' }, h('b', null, t('Version {v}', { v: SB.VERSION })), ' · ' + t('{a} DSB- und {b} BDS-Kennziffern geladen', { a: nDSB, b: nBDS })),
       h('h3', null, t('So geht’s')),
       h('ul', null,
         li(t('Waffen im Waffenschrank anlegen – der Schusszähler rechnet automatisch mit.')),

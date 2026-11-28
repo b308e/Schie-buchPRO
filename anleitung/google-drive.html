@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Google Drive einrichten</title>
+<meta name="description" content="Schritt-für-Schritt-Anleitung: Google Drive als Cloud-Backup für das Schießbuch einrichten">
+<style>
+:root{--bg:#F3F4F0;--card:#FFFFFF;--ink:#171B1F;--muted:#5B636B;--line:#DCDfD8;--accent:#8A6A1F;--accent-bg:#F6EEDB;--warn:#9A3B12;--warn-bg:#FBEBE2;--ok:#2F6B3A;--ok-bg:#E5F1E6;--code:#EEF0EC}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171B1F;--card:#20262B;--ink:#ECEDEA;--muted:#A3ABB2;--line:#343C43;--accent:#E0B45A;--accent-bg:#2E2a1f;--warn:#F0A07A;--warn-bg:#3A2620;--ok:#8FCB98;--ok-bg:#1F3324;--code:#2A3137}}
+:root[data-theme="dark"]{--bg:#171B1F;--card:#20262B;--ink:#ECEDEA;--muted:#A3ABB2;--line:#343C43;--accent:#E0B45A;--accent-bg:#2E2a1f;--warn:#F0A07A;--warn-bg:#3A2620;--ok:#8FCB98;--ok-bg:#1F3324;--code:#2A3137}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;line-height:1.2;margin:6px 0 6px}
+h2{font-size:19px;margin:0 0 8px;display:flex;gap:10px;align-items:baseline}
+h3{font-size:16px;margin:16px 0 6px}
+.sub{color:var(--muted);margin:0 0 18px}
+.zurueck{display:inline-block;margin-bottom:8px;color:var(--accent);text-decoration:none;font-weight:600}
+.karte{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.nr{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--card);font-size:15px;font-weight:700;flex:none}
+.werte{background:var(--accent-bg);border-color:transparent}
+.wert{margin:10px 0 0}
+.wert span{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+.copy{display:flex;gap:8px;align-items:stretch}
+code,.code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);border-radius:6px;padding:2px 6px;overflow-wrap:anywhere}
+.copy code{flex:1;display:block;padding:9px 10px;user-select:all}
+button.kopie{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:0 12px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+ol,ul{padding-left:22px;margin:8px 0}
+li{margin:5px 0}
+a{color:var(--accent)}
+a.link{font-weight:600}
+.feld{border-left:3px solid var(--accent);padding:2px 0 2px 10px;margin:8px 0}
+.feld b{display:block}
+.hinweis{border-radius:8px;padding:10px 12px;margin:10px 0;font-size:15px;background:var(--code)}
+.hinweis.warn{background:var(--warn-bg);color:var(--ink)}
+.hinweis.warn b{color:var(--warn)}
+.hinweis.ok{background:var(--ok-bg)}
+.en{color:var(--muted);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 8px;border-top:1px solid var(--line)}
+th{font-size:13px;color:var(--muted);font-weight:600;border-top:0}
+td:first-child{font-weight:600;overflow-wrap:anywhere;width:36%}
+.tabelle{overflow-x:auto}
+footer{color:var(--muted);font-size:13px;margin-top:24px}
+@media (max-width:560px){table,thead,tbody,tr,td{display:block;width:100%!important}thead{display:none}tr{border-top:1px solid var(--line);padding:8px 0}td{border:0;padding:3px 0}td:nth-child(2)::before{content:"Ursache: ";color:var(--muted);font-weight:600}td:nth-child(3)::before{content:"Lösung: ";color:var(--muted);font-weight:600}}
+@media print{body{background:#fff}.karte{break-inside:avoid}button.kopie,.zurueck{display:none}}
+</style>
+</head>
+<body>
+<main>
+<a class="zurueck" id="zurueck" href="../">‹ Zurück zum Schießbuch</a>
+<h1>Google Drive als Cloud-Backup einrichten</h1>
+<p class="sub">Einmalig, etwa 10 Minuten, kostenlos. Du brauchst ein Google-Konto (Gmail) und einen Browser am PC oder Handy.</p>
+
+<section class="karte werte">
+<h2>Deine Werte zum Kopieren</h2>
+<div class="wert"><span>Autorisierte JavaScript-Quelle (Schritt 6)</span><div class="copy"><code id="origin">…</code><button class="kopie" type="button" data-copy="origin">Kopieren</button></div></div>
+<div class="wert"><span>Bereich / Scope (Schritt 5)</span><div class="copy"><code id="scope">https://www.googleapis.com/auth/drive.file</code><button class="kopie" type="button" data-copy="scope">Kopieren</button></div></div>
+<div class="wert"><span>Vorschlag für den App-Namen (Schritt 3)</span><div class="copy"><code id="appname">Schießbuch</code><button class="kopie" type="button" data-copy="appname">Kopieren</button></div></div>
+<div class="hinweis warn" id="dateiWarnung" hidden><b>Achtung:</b> Diese Seite wurde nicht über https geöffnet. Die Quelle oben ist nur ein Platzhalter. Öffne die Anleitung aus der App heraus (Menü › Backup &amp; Austausch › Cloud-Backup), dann steht hier die richtige Adresse.</div>
+</section>
+
+<section class="karte">
+<h2>Was du gleich einrichtest</h2>
+<p>Du legst bei Google eine eigene, kleine „App-Registrierung“ an. Damit weiß Google, dass deine Schießbuch-Adresse auf dein Google Drive zugreifen darf. Die App bekommt nur Zugriff auf Dateien, die sie selbst anlegt (Ordner <b>Schießbuch-Backup</b>), nicht auf deine übrigen Dateien. Das Backup wird vor dem Hochladen mit deinem Passwort verschlüsselt.</p>
+<p>Google fragt dabei nach einem <b>App-Namen</b> und nach <b>Entwickler-Kontaktdaten</b>. Das bist du selbst: Trag einfach deinen Namen für die App und deine eigene E-Mail-Adresse ein. Eine Prüfung durch Google ist nicht nötig, solange die App im Status „Testen“ bleibt.</p>
+</section>
+
+<section class="karte">
+<h2><span class="nr">1</span>Projekt anlegen</h2>
+<ol>
+<li>Öffne <a class="link" href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com/projectcreate</a> und melde dich mit deinem Google-Konto an. Beim ersten Besuch die Nutzungsbedingungen bestätigen.</li>
+<li><b>Projektname:</b> z. B. <code>Schiessbuch</code>. <b>Speicherort / Organisation:</b> „Keine Organisation“ lassen.</li>
+<li>Auf <b>Erstellen</b> tippen und kurz warten.</li>
+<li>Oben links in der blauen Leiste prüfen, dass das neue Projekt ausgewählt ist. Alle weiteren Schritte gelten für dieses Projekt.</li>
+</ol>
+</section>
+
+<section class="karte">
+<h2><span class="nr">2</span>Google Drive API aktivieren</h2>
+<ol>
+<li>Öffne <a class="link" href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Drive API in der API-Bibliothek</a>.</li>
+<li>Auf <b>Aktivieren</b> <span class="en">(Enable)</span> tippen. Steht dort schon „API aktiviert“ bzw. „Verwalten“, ist nichts mehr zu tun.</li>
+</ol>
+<div class="hinweis">Fehlt dieser Schritt, klappt zwar die Anmeldung, aber beim Sichern meldet die App „Zugriff verweigert“.</div>
+</section>
+
+<section class="karte">
+<h2><span class="nr">3</span>App-Name und Kontaktdaten (Branding)</h2>
+<p>Öffne <a class="link" href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener">Google Auth Platform</a> <span class="en">(früher „OAuth-Zustimmungsbildschirm“)</span> und tippe auf <b>Jetzt starten</b> <span class="en">(Get started)</span>. Google fragt nacheinander:</p>
+<div class="feld"><b>App-Informationen › App-Name</b> <span class="en">(App name)</span>Frei wählbar, z. B. <code>Schießbuch</code>. Der Name darf nicht „Google“ enthalten.</div>
+<div class="feld"><b>App-Informationen › Nutzersupport-E-Mail</b> <span class="en">(User support email)</span>Deine eigene Gmail-Adresse aus der Auswahlliste.</div>
+<div class="feld"><b>Zielgruppe</b> <span class="en">(Audience)</span><b style="display:inline">Extern</b> <span class="en">(External)</span> wählen. „Intern“ gibt es nur für Firmenkonten (Google Workspace).</div>
+<div class="feld"><b>Kontaktdaten</b> <span class="en">(Contact information / Developer contact)</span>Das ist die gefragte <b style="display:inline">Entwickler-Kontaktadresse</b>: deine eigene E-Mail-Adresse. Google schickt dorthin nur Hinweise zu deinem Projekt.</div>
+<div class="feld"><b>Fertigstellen</b> <span class="en">(Finish)</span>Den Nutzerdaten-Richtlinien zustimmen und auf <b style="display:inline">Erstellen</b> tippen.</div>
+<div class="hinweis warn"><b>Leer lassen:</b> App-Logo, Startseite, Link zur Datenschutzerklärung, Nutzungsbedingungen und „Autorisierte Domains“. Vor allem <b>kein Logo hochladen</b>: Mit Logo verlangt Google eine Prüfung der App, und die Anmeldung kann bis dahin blockiert sein.</div>
+<div class="hinweis">Siehst du noch die ältere Ansicht „OAuth-Zustimmungsbildschirm“: Dort heißen die Felder genauso (App-Name, Nutzersupport-E-Mail, Kontaktdaten des Entwicklers). Die Seiten „Bereiche“ und „Testnutzer“ entsprechen den Schritten 4 und 5.</div>
+</section>
+
+<section class="karte">
+<h2><span class="nr">4</span>Dich als Testnutzer eintragen</h2>
+<ol>
+<li>Links im Menü der Google Auth Platform <b>Zielgruppe</b> <span class="en">(Audience)</span> öffnen.</li>
+<li>Der <b>Veröffentlichungsstatus</b> bleibt auf <b>Testen</b> <span class="en">(Testing)</span>. Nicht auf „App veröffentlichen“ tippen.</li>
+<li>Unter <b>Testnutzer</b> <span class="en">(Test users)</span> auf <b>+ Nutzer hinzufügen</b> <span class="en">(+ Add users)</span> tippen.</li>
+<li>Die Google-Adresse eintragen, mit der du sichern willst (meist dieselbe wie oben), und <b>Speichern</b>.</li>
+</ol>
+<div class="hinweis">Im Status „Testen“ dürfen sich nur eingetragene Konten anmelden, bis zu 100. Für weitere Personen (z. B. Familie, Vereinskollegen mit derselben App-Adresse) einfach deren Google-Adressen hier ergänzen.</div>
+</section>
+
+<section class="karte">
+<h2><span class="nr">5</span>Zugriffsbereich festlegen (Datenzugriff)</h2>
+<ol>
+<li>Links <b>Datenzugriff</b> <span class="en">(Data Access)</span> öffnen und <b>Bereiche hinzufügen oder entfernen</b> <span class="en">(Add or remove scopes)</span> wählen.</li>
+<li>Im Filter <code>drive.file</code> eingeben und den Eintrag <code>…/auth/drive.file</code> anhaken. Passt der Filter nicht, unten unter „Bereiche manuell hinzufügen“ den Wert aus „Deine Werte“ einfügen.</li>
+<li><b>Aktualisieren</b> und danach unten <b>Speichern</b>.</li>
+</ol>
+<div class="hinweis ok">drive.file ist ein „nicht vertraulicher“ Bereich: Die App sieht nur ihre eigenen Dateien. Deshalb ist keine Prüfung durch Google nötig.</div>
+</section>
+
+<section class="karte">
+<h2><span class="nr">6</span>Client-ID erstellen</h2>
+<ol>
+<li>Links <b>Clients</b> öffnen und <b>+ Client erstellen</b> <span class="en">(+ Create client)</span> wählen.</li>
+<li><b>Anwendungstyp:</b> <b>Webanwendung</b> <span class="en">(Web application)</span>. <b>Name:</b> z. B. <code>Schießbuch Web</code>.</li>
+<li>Unter <b>Autorisierte JavaScript-Quellen</b> <span class="en">(Authorised JavaScript origins)</span> auf <b>+ URI hinzufügen</b> tippen und die Quelle aus „Deine Werte“ einfügen: <code id="origin2">…</code></li>
+<li><b>Autorisierte Weiterleitungs-URIs</b> <span class="en">(Authorised redirect URIs)</span> leer lassen.</li>
+<li><b>Erstellen</b>. Im Fenster erscheint die <b>Client-ID</b>. Sie endet auf <code>.apps.googleusercontent.com</code>. Kopieren.</li>
+</ol>
+<div class="hinweis warn"><b>Genau so eintragen:</b> nur <code>https://</code> und die Adresse, <b>ohne Pfad und ohne Schrägstrich am Ende</b> (also nicht <code>…/schiessbuch/</code>). Öffnest du die App unter mehreren Adressen (z. B. mit und ohne <code>www</code>), trägst du jede als eigene Quelle ein.</div>
+<div class="hinweis">Den <b>Clientschlüssel</b> <span class="en">(Client secret)</span> braucht die App nicht. Ihn nirgends eintragen. Nach dem Speichern kann es 5 Minuten bis einige Stunden dauern, bis Google eine neue Quelle akzeptiert.</div>
+</section>
+
+<section class="karte">
+<h2><span class="nr">7</span>In der App eintragen und testen</h2>
+<ol>
+<li>Im Schießbuch: <b>Menü › Backup &amp; Austausch › Cloud-Backup</b>, oben <b>Google Drive</b> wählen.</li>
+<li><b>Einrichtung</b> aufklappen, die Client-ID in <b>Google Client-ID</b> einfügen und <b>Speichern</b>.</li>
+<li>Ein Backup-Passwort zweimal eingeben (mindestens 8 Zeichen) und <b>Jetzt in Google Drive sichern</b> tippen.</li>
+<li>Google öffnet ein Anmeldefenster. Konto wählen. Beim ersten Mal erscheint <b>„Google hat diese App nicht überprüft“</b>: Das ist bei der eigenen App im Testmodus normal. Auf <b>Weiter</b> tippen (je nach Ansicht erst <b>Erweitert</b>, dann <b>Weiter zu Schießbuch</b>).</li>
+<li>Den Zugriff auf „nur die Dateien, die mit dieser App verwendet werden“ erlauben.</li>
+</ol>
+<div class="hinweis ok">Fertig, wenn die App meldet: „Gesichert in Google Drive … Geprüft“. In deinem Drive liegt dann der Ordner <b>Schießbuch-Backup</b>.</div>
+<div class="hinweis warn"><b>Passwort merken:</b> Es wird nirgends gespeichert. Ohne Passwort lässt sich das Backup nicht mehr öffnen.</div>
+</section>
+
+<section class="karte">
+<h2>Typische Fehlermeldungen</h2>
+<div class="tabelle"><table>
+<thead><tr><th>Meldung</th><th>Ursache</th><th>Lösung</th></tr></thead>
+<tbody>
+<tr><td>Fehler 400: origin_mismatch · „Not a valid origin for the client“ · redirect_uri_mismatch</td><td>Die Adresse der App ist nicht als JavaScript-Quelle eingetragen, oder mit Pfad, Schrägstrich am Ende, http statt https bzw. ohne/mit www.</td><td>In Schritt 6 genau die Quelle aus „Deine Werte“ eintragen. Danach bis zu einigen Stunden warten.</td></tr>
+<tr><td>Fehler 403: access_denied · „… hat den Bestätigungsprozess von Google nicht abgeschlossen“</td><td>Das Google-Konto ist nicht als Testnutzer eingetragen.</td><td>Schritt 4: Adresse unter „Testnutzer“ hinzufügen.</td></tr>
+<tr><td>Fehler 401: invalid_client · „The OAuth client was not found“</td><td>Client-ID falsch oder unvollständig kopiert (Leerzeichen, abgeschnitten) oder der Client wurde gelöscht.</td><td>Client-ID unter „Clients“ neu kopieren und in der App ersetzen.</td></tr>
+<tr><td>Fehler 403: disallowed_useragent · „Zugriff blockiert“</td><td>Die App läuft in einem eingebetteten Browser (z. B. Link aus WhatsApp, Facebook, Mail-App). Google erlaubt dort keine Anmeldung.</td><td>Die App direkt in Chrome, Safari, Edge oder Firefox öffnen oder als App installieren.</td></tr>
+<tr><td>„Google hat diese App nicht überprüft“</td><td>Normal bei der eigenen App im Status „Testen“.</td><td>Weiter bzw. Erweitert › Weiter zu Schießbuch.</td></tr>
+<tr><td>App: „Zugriff verweigert. Prüfe die Einrichtung …“</td><td>Google Drive API nicht aktiviert oder in einem anderen Projekt aktiviert als die Client-ID.</td><td>Schritt 2 im selben Projekt wiederholen.</td></tr>
+<tr><td>App: „Das Anmeldefenster wurde blockiert …“</td><td>Pop-up-Blocker des Browsers.</td><td>Pop-ups für die Schießbuch-Adresse erlauben und erneut tippen.</td></tr>
+<tr><td>App: „Anmeldung abgebrochen.“</td><td>Das Anmeldefenster wurde geschlossen, bevor die Anmeldung fertig war.</td><td>Erneut auf „Jetzt sichern“ tippen.</td></tr>
+<tr><td>App: „Anmeldung fehlgeschlagen oder abgelaufen …“</td><td>Zugriff im Google-Fenster abgelehnt, oder die Anmeldung (gültig etwa 1 Stunde) ist abgelaufen.</td><td>Erneut versuchen und den Zugriff erlauben.</td></tr>
+<tr><td>App: „Die Anmeldung funktioniert nur, wenn die App über https … geöffnet wurde“</td><td>Die App wurde als lose Datei oder über http geöffnet.</td><td>Die App über ihre https-Adresse öffnen.</td></tr>
+<tr><td>App: „Noch keine Client-ID eingetragen.“</td><td>Feld „Google Client-ID“ ist leer.</td><td>Schritt 7, Punkt 2.</td></tr>
+<tr><td>App: „Der Speicher beim Anbieter ist voll.“</td><td>Der Google-Speicher (Drive, Gmail, Fotos zusammen) ist voll.</td><td>Platz schaffen oder unter „Alte Backups“ nur die letzten 5 behalten.</td></tr>
+<tr><td>App: „Die hochgeladene Datei stimmt nicht mit der lokalen überein …“</td><td>Übertragungsfehler, die Gegenprobe ist fehlgeschlagen.</td><td>Erneut sichern, ggf. mit stabilerer Verbindung.</td></tr>
+<tr><td>App: „Der Anbieter hat mit einem Fehler geantwortet (…)“</td><td>Sonstiger Fehler bei Google, die Zahl in Klammern ist der Fehlercode.</td><td>Später erneut versuchen. Bei 403 Schritt 2 und 4 prüfen.</td></tr>
+</tbody></table></div>
+</section>
+
+<footer>Schießbuch · Anleitung Google Drive · Stand 11/2026. Die Bezeichnungen in der Google Cloud Console ändern sich gelegentlich; in Klammern stehen die englischen Namen.</footer>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var secure = /^https:$/.test(location.protocol) || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  var origin = q.get('o') || (secure ? location.origin : 'https://deine-adresse.example');
+  document.getElementById('origin').textContent = origin;
+  document.getElementById('origin2').textContent = origin;
+  if (!secure && !q.get('o')) document.getElementById('dateiWarnung').hidden = false;
+  if (window.self !== window.top) document.getElementById('zurueck').hidden = true;
+  if (q.get('theme') === 'light' || q.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', q.get('theme'));
+  document.querySelectorAll('button.kopie').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var txt = document.getElementById(b.getAttribute('data-copy')).textContent;
+      var done = function () { var o = b.textContent; b.textContent = 'Kopiert ✓'; setTimeout(function () { b.textContent = o; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { fallback(txt); done(); });
+      else { fallback(txt); done(); }
+    });
+  });
+  function fallback(txt) {
+    var ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove();
+  }
+})();
+</script>
+</body>
+</html>

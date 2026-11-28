@@ -17,11 +17,16 @@
   // Verzeichnis der verfügbaren Teile (erzeugt beim Build: teile-index.js)
   T.index = () => window.SB_TEILE_INDEX || [];
   T.info = (key) => T.index().find((x) => x.key === key) || null;
-  T.standard = () => T.index().filter((x) => x.standard).map((x) => x.key);
-  // Gewählte Teile. Ohne eigene Auswahl gilt die Vorbelegung (Teile mit „standard“).
+  T.standard = () => T.index().filter((x) => x.standard || x.fest).map((x) => x.key);
+  // Feste Teile (Basisliste): immer geladen, nicht abwählbar
+  T.fest = () => T.index().filter((x) => x.fest).map((x) => x.key);
+  T.istFest = (key) => !!(T.info(key) || {}).fest;
+  // Gewählte Teile. Ohne eigene Auswahl gilt die Vorbelegung (Teile mit „standard“). Feste Teile sind immer dabei.
   T.gewaehlt = () => {
     const s = SB.state.settings.teile;
-    return (Array.isArray(s) ? s : T.standard()).filter((k) => !!T.info(k));
+    const out = T.fest();
+    (Array.isArray(s) ? s : T.standard()).forEach((k) => { if (T.info(k) && out.indexOf(k) < 0) out.push(k); });
+    return out;
   };
   T.istGewaehlt = (key) => T.gewaehlt().indexOf(key) >= 0;
   T.geladen = (key) => !!vorrat[key];
@@ -39,7 +44,9 @@
     const sel = new Set(T.gewaehlt());
     const out = window.SB_CATALOG;
     out.length = 0;
-    T.index().forEach((x) => { if (sel.has(x.key) && vorrat[x.key]) vorrat[x.key].daten.forEach((d) => out.push(d)); });
+    // Dieselbe Disziplin kann in mehreren Teilen stehen (Basisliste und Gesamtliste): der erste Teil im Verzeichnis gilt
+    const schon = new Set();
+    T.index().forEach((x) => { if (sel.has(x.key) && vorrat[x.key]) vorrat[x.key].daten.forEach((d) => { if (schon.has(d.id)) return; schon.add(d.id); out.push(d); }); });
     // Kopien gebrauchter Disziplinen abgewählter Teile werden überflüssig, sobald der Teil wieder geladen ist
     const imp = SB.state.disz.imp || {};
     Object.keys(imp).forEach((id) => { const k = imp[id] && imp[id]._teil; if (k && sel.has(k) && vorrat[k]) delete imp[id]; });
@@ -111,7 +118,10 @@
   T.verwendet = (key) => {
     const p = vorrat[key];
     if (!p) return { ids: [], eintraege: 0 };
-    const ids = new Set(p.daten.map((d) => d.id));
+    // Disziplinen, die ein anderer gewählter Teil ebenfalls liefert (z. B. die Basisliste), gelten nicht als gebraucht
+    const andere = new Set();
+    T.gewaehlt().filter((k) => k !== key).forEach((k) => { const x = T.info(k); if (x) (x.ids || []).forEach((id) => andere.add(id)); });
+    const ids = new Set(p.daten.map((d) => d.id).filter((id) => !andere.has(id)));
     const used = new Set();
     let n = 0;
     SB.state.eintraege.forEach((e) => { if (ids.has(e.disziplinId)) { used.add(e.disziplinId); n++; } });
@@ -122,13 +132,16 @@
 
   // Neue Auswahl übernehmen. Abgewählte Teile werden aus dem Zwischenspeicher entfernt; gebrauchte Disziplinen bleiben als Kopie erhalten.
   T.setzen = async (keys) => {
+    keys = T.fest().concat(keys.filter((k) => !T.istFest(k)));
     const alt = T.gewaehlt();
     const weg = alt.filter((k) => keys.indexOf(k) < 0);
     const imp = SB.state.disz.imp;
+    const bleibt = new Set();
+    keys.forEach((k) => { const x = T.info(k); if (x) (x.ids || []).forEach((id) => bleibt.add(id)); });
     weg.forEach((k) => {
       const p = vorrat[k];
       if (!p) return;
-      T.verwendet(k).ids.forEach((id) => { const d = p.daten.find((x) => x.id === id); if (d && !imp[id]) imp[id] = Object.assign({}, d, { _teil: k }); });
+      T.verwendet(k).ids.filter((id) => !bleibt.has(id)).forEach((id) => { const d = p.daten.find((x) => x.id === id); if (d && !imp[id]) imp[id] = Object.assign({}, d, { _teil: k }); });
     });
     SB.state.settings.teile = keys.slice();
     const fehl = await T.laden(keys);

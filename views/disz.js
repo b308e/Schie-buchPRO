@@ -112,8 +112,28 @@
   // ---- Liste ----
   // Hinweis auf nicht gewählte Katalogteile (z. B. Steel Challenge, Western)
   const mehrHinweis = () => (SB.teile.index().some((x) => !SB.teile.istGewaehlt(x.key))
-    ? h('div', { class: 'hilfe muted', style: { fontSize: '13px', marginTop: '8px' } }, t('Weitere Programme wie Steel Challenge oder Western schaltest du unter Menü › Verbände & Kataloge dazu.'))
+    ? h('div', { class: 'hilfe muted', style: { fontSize: '13px', marginTop: '8px' } }, t('Weitere Listen (DSB, BDS-SP, Steel Challenge, Western) lädst du oben über „Listen nachladen“ oder unter Menü › Verbände & Kataloge.'))
     : null);
+  // Leiste „Listen nachladen“: noch nicht geladene Katalogteile mit einem Tipp dazuschalten (danach offline verfügbar)
+  SB.ladeLeiste = function (onDone) {
+    const offen = SB.teile.index().filter((x) => !SB.teile.istGewaehlt(x.key));
+    if (!offen.length) return null;
+    const box = h('div', { class: 'ladeleiste' });
+    let busy = false;
+    const draw = (laedt) => box.replaceChildren(
+      h('span', { class: 'muted' }, t('Listen nachladen:')),
+      ...offen.map((x) => h('button', { class: 'chip', type: 'button', disabled: busy, 'data-teil': x.key, title: t(x.name), onclick: async () => {
+        if (busy) return;
+        busy = true; draw(x.key);
+        const fehl = await SB.teile.setzen(SB.teile.gewaehlt().concat(x.key));
+        busy = false;
+        if (fehl.length) ui.toast(t('Katalogteil {k} konnte nicht geladen werden. Bitte Verbindung prüfen und erneut versuchen.', { k: fehl.join(', ') }), true);
+        else ui.toast(t('{k} geladen: {n} Disziplinen, jetzt auch offline verfügbar.', { k: x.kurz, n: x.n }));
+        if (onDone) onDone();
+      } }, laedt === x.key ? t('{k} wird geladen …', { k: x.kurz }) : '+ ' + x.kurz)));
+    draw('');
+    return box;
+  };
   const keineListe = () => (SB.teile.gewaehlt().length
     ? null
     : h('div', { class: 'hinweis warn' }, t('Keine Disziplinliste gewählt. Wähle unter Menü › Verbände & Kataloge, welche Listen geladen werden.'), ' ',
@@ -156,6 +176,7 @@
       h('div', { class: 'titelzeile' }, h('h2', null, t('Disziplinen')), h('span', { class: 'btnzeile', style: { margin: 0 } }, h('button', { class: 'btn sek klein', type: 'button', onclick: () => SB.openKatalogImport() }, SB.icon('install'), t('Listen')), h('button', { class: 'btn klein', type: 'button', onclick: SB.newDisc }, SB.icon('plus'), t('Neu')))),
       keineListe(),
       h('div', { class: 'status', style: { margin: '2px 2px 6px' } }, t('Geladene Listen') + ': ' + (SB.teile.gewaehlt().map((k) => (SB.teile.info(k) || {}).kurz).join(', ') || '–') + ' · ', h('a', { href: '#/teile' }, t('ändern'))),
+      SB.ladeLeiste(() => ui.refresh()),
       suche, chips, grpSel, listBox);
     drawChips();
     draw();
@@ -194,7 +215,10 @@
       results.replaceChildren(...blocks);
       starFill(results);
     };
-    sh.body.append(h('div', { class: 'suche' }, SB.icon('suche'), input), chips, results);
+    const leiste = h('div');
+    const drawLeiste = () => leiste.replaceChildren(SB.ladeLeiste(() => { drawLeiste(); draw(); if (o.onLoad) o.onLoad(); }));
+    sh.body.append(h('div', { class: 'suche' }, SB.icon('suche'), input), chips, leiste, results);
+    drawLeiste();
     drawChips();
     draw();
     setTimeout(() => { try { input.focus(); } catch (e) {} }, 60);

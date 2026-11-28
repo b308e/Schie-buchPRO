@@ -49,7 +49,7 @@
           h('div', { class: 'tag' }, h('b', { class: 'num' }, d[2] || ''), h('span', null, SB.monthNames()[(+d[1] || 1) - 1])),
           h('div', { class: 'mitte' },
             h('div', { class: 't1' }, discLine(e)),
-            h('div', { class: 't2' }, [w ? w.name : '', SB.isWettkampf(e.anlass) ? anlassLabel(e.anlass) : '', e.ort].filter(Boolean).join(' · ')),
+            h('div', { class: 't2' }, [w ? w.name : '', SB.isWettkampf(e.anlass) ? anlassLabel(e.anlass) : '', SB.ablaufOf(e) ? SB.ablaufName(SB.ablaufOf(e), SB.entries.discOf(e)) : '', e.ort].filter(Boolean).join(' · ')),
             e.locked ? h('span', { class: 'stempel' }, SB.icon('schloss'), t('unterschrieben')) : null),
           h('div', { class: 'res' }, h('b', { class: 'num' }, hasRings ? SB.fmtNum(c.rings) : SB.fmtNum(c.shots, 0)), h('span', null, hasRings ? c.shots + ' ' + t('Schuss') : t('Schuss')))));
       });
@@ -178,10 +178,18 @@
 
     // Teilbereiche, die gezielt neu gezeichnet werden
     const infoBox = h('div');
-    const discBtn = h('button', { class: 'inp', type: 'button', style: { textAlign: 'left', minHeight: '52px' }, disabled: ro(), onclick: () => {
-      const w = weapon();
-      SB.pickDisc({ art: w ? w.art : '', onPick: (d) => { discManuell = true; setDisc(d); } });
+    // Disziplin: Auswahlliste mit den Disziplinen, die zu Waffenart und Kaliber der gewählten Waffe passen; alles Weitere über die Suche
+    const openSuche = () => { const w = weapon(); SB.pickDisc({ art: w ? w.art : '', onPick: (d) => { discManuell = true; setDisc(d); }, onLoad: () => drawDisc() }); };
+    const discSel = h('select', { class: 'disc-sel', 'aria-label': t('Disziplin'), disabled: ro(), onchange: (ev) => {
+      const v = ev.target.value;
+      if (v === '__suche') { ev.target.value = e.disziplinId || ''; openSuche(); return; }
+      const d = SB.disc.get(v);
+      if (d) { discManuell = true; setDisc(d); }
     } });
+    const discSuche = h('button', { class: 'btn sek disc-suche', type: 'button', 'aria-label': t('Disziplin suchen'), title: t('Disziplin suchen'), disabled: ro(), onclick: openSuche }, SB.icon('suche'));
+    const discSub = h('div', { class: 'hilfe disc-sub' });
+    const kalBox = h('div');
+    const kalInfo = h('div', { class: 'hilfe kal-info' });
     const serienBox = h('div');
     const summeBox = h('div');
     const verlaufBox = h('div');
@@ -191,24 +199,40 @@
     const wertungBox = h('div');
     const erfassungBox = h('div');
     const serienHead = h('h3');
-    const munList = h('datalist', { id: 'munition-vorschlag' });
-    const munitionIn = h('input', { type: 'text', value: e.munition || '', list: 'munition-vorschlag', disabled: ro(), autocomplete: 'off', oninput: (ev) => { e.munition = ev.target.value; mark(); } });
-    // Vorschläge: Kaliber der Waffe und die zuletzt mit dieser Waffe eingetragene Munition
-    function drawMunList() {
-      const w = weapon(), out = [];
-      if (w && w.kaliber) out.push(w.kaliber);
-      SB.entries.sorted().forEach((x) => {
-        if (x.id === e.id || !x.munition || (e.waffeId && x.waffeId !== e.waffeId)) return;
-        if (out.indexOf(x.munition) < 0 && out.length < 8) out.push(x.munition);
-      });
-      munList.replaceChildren(...out.map((v) => h('option', { value: v })));
+    // Kaliber: kommt aus dem Waffenschrank. Ein Auswahlfeld erscheint nur, wenn die Disziplin mehrere Kaliber zulässt
+    // (Optionen: die Kaliber der Waffe, z. B. bei Wechselsystem). Gespeichert wird es wie bisher im Feld „munition“.
+    function drawKaliber() {
+      const w = SB.waffen.get(e.waffeId), d = disc();
+      const liste = SB.waffen.kaliberListe(w);
+      const mehr = !!(w && d && liste.length && SB.disc.mehrKaliber(d));
+      const info = [];
+      if (mehr) {
+        const opts = liste.slice();
+        if (e.munition && opts.indexOf(e.munition) < 0) {
+          if (!ro() && e.munition === w.kaliber) e.munition = opts[0]; else opts.push(e.munition);
+        }
+        if (!e.munition) e.munition = opts[0];
+        const v = SB.disc.kalVorgabe(d);
+        const sel = ui.select(opts.map((k) => [k, k]), e.munition, (val) => { e.munition = val; mark(); }, ro());
+        sel.classList.add('kal-sel');
+        kalBox.replaceChildren(ui.field(t('Kaliber'), sel, v.text ? t('Die Disziplin lässt mehrere Kaliber zu ({v}). Vorgegeben ist das Kaliber der Waffe.', { v: v.text }) : t('Die Disziplin lässt mehrere Kaliber zu. Vorgegeben ist das Kaliber der Waffe.')));
+      } else {
+        kalBox.replaceChildren();
+        if (w && w.kaliber) info.push(t('Kaliber: {k}', { k: w.kaliber }));
+      }
+      // Ältere Einträge: frei eingetragene Munition bleibt erhalten und wird angezeigt
+      if (e.munition && !mehr && (!w || (e.munition !== w.kaliber && liste.indexOf(e.munition) < 0))) info.push(t('Munition: {m}', { m: e.munition }));
+      kalInfo.replaceChildren(info.join(' · '));
+      kalInfo.hidden = !info.length;
     }
 
     // Disziplin setzen (Auswahl von Hand oder automatisch über die Waffe)
     function setDisc(d) {
       e.disziplinId = d.id; e.discSnap = null;
       if (!wertungManuell) e.wertung = SB.calc.wertungStd(d);
-      mark(); applyTemplate(); drawDisc(); drawWertung(); drawInfo(); drawSerien(); drawSumme();
+      // Präzision/Duell gibt es nur bei Disziplinen mit mehreren Phasen
+      if ((e.ablauf === 'praezision' || e.ablauf === 'duell') && !hatTeile(d) && !hasData()) delete e.ablauf;
+      mark(); applyTemplate(); drawDisc(); drawKaliber(); drawAblauf(); drawWertung(); drawInfo(); drawSerien(); drawSumme();
     }
     // Vorgeschlagene Disziplin für die gewählte Waffe: Favorit der Waffe, sonst die zuletzt mit ihr geschossene
     function autoDisc() {
@@ -221,11 +245,36 @@
       }
       return d;
     }
+    const optLabel = (d) => {
+      const s = SB.disc.label(d) + (d.src !== 'DSB' && d.waffe ? ' – ' + d.waffe : '');
+      return s.length > 90 ? s.slice(0, 88) + '…' : s;
+    };
     function drawDisc() {
       const d = disc();
-      discBtn.replaceChildren(d
-        ? h('span', null, h('b', null, SB.disc.label(d)), h('span', { class: 'muted', style: { display: 'block', fontSize: '13px' } }, d.waffe || ''))
-        : h('span', { class: 'muted' }, t('Disziplin wählen …')));
+      const w = SB.waffen.get(e.waffeId);
+      const passend = SB.disc.fuerWaffe(w);
+      const ids = new Set(passend.map((x) => x.id));
+      const oben = [];
+      const push = (id) => { if (id && ids.has(id) && oben.indexOf(id) < 0) oben.push(id); };
+      if (w) push(w.favDisz);
+      (SB.state.disz.fav || []).forEach(push);
+      (SB.state.disz.recent || []).forEach(push);
+      const opt = (x) => h('option', { value: x.id }, optLabel(x));
+      const nodes = [h('option', { value: '', disabled: true }, passend.length ? t('— Disziplin wählen —') : t('— keine passende Disziplin geladen —'))];
+      if (d && !ids.has(d.id)) nodes.push(h('optgroup', { label: t('Aktuell gewählt') }, opt(d)));
+      if (oben.length) nodes.push(h('optgroup', { label: t('Favoriten und zuletzt verwendet') }, oben.map((id) => opt(passend.find((x) => x.id === id)))));
+      const gruppen = new Map();
+      passend.filter((x) => oben.indexOf(x.id) < 0).forEach((x) => {
+        const k = x.src === 'Eigene' ? t('Eigene Disziplinen') : x.src + (x.teil ? '-' + x.teil : '');
+        if (!gruppen.has(k)) gruppen.set(k, []);
+        gruppen.get(k).push(x);
+      });
+      gruppen.forEach((list, k) => nodes.push(h('optgroup', { label: w ? t('{g} · passend zur Waffe', { g: k }) : k }, list.map(opt))));
+      nodes.push(h('option', { value: '__suche' }, t('Weitere Disziplinen suchen oder Listen laden …')));
+      discSel.replaceChildren(...nodes);
+      discSel.value = d ? d.id : '';
+      discSub.textContent = d ? (d.waffe || '') : (w ? t('Angezeigt werden Disziplinen, die zu Waffenart und Kaliber passen.') : '');
+      discSub.hidden = !discSub.textContent;
     }
     function programmInfo() {
       const d = disc(), p = SB.calc.programmShots(d), c = SB.calc.entry(e);
@@ -244,10 +293,11 @@
       if (d && d.src === 'BDS' && SB.isWettkampf(e.anlass)) nodes.push(h('div', { class: 'hinweis' }, t('Hinweis: Für den WSV-Wettkampfnachweis zählen nur Wettkämpfe nach DSB-Sportordnung oder Liste B.')));
       if (e.programm !== 'frei') {
         if (!p) nodes.push(h('div', { class: 'hinweis' }, t('Für diese Disziplin ist kein Programmumfang hinterlegt. Du kannst ihn unter „Disziplinen“ ergänzen.')));
-        else {
-          const need = e.programm === 'voll' ? p.voll : p.halb;
+        else if (SB.ablaufOf(e) !== 'eigen') {
+          const need = programNeed();
           const ok = c.shots >= need;
-          nodes.push(h('div', { class: 'hinweis ' + (ok ? 'ok' : (c.shots ? 'warn' : '')) }, (e.programm === 'voll' ? t('Vollprogramm') : t('Halbprogramm')) + ': ' + c.shots + ' / ' + need + ' ' + t('Schuss') + (ok ? ' ✓' : '')));
+          const teil = SB.ablaufOf(e) ? ' (' + SB.ablaufName(SB.ablaufOf(e), d) + ')' : '';
+          nodes.push(h('div', { class: 'hinweis ' + (ok ? 'ok' : (c.shots ? 'warn' : '')) }, (e.programm === 'voll' ? t('Vollprogramm') : t('Halbprogramm')) + teil + ': ' + c.shots + ' / ' + need + ' ' + t('Schuss') + (ok ? ' ✓' : '')));
         }
       } else if (SB.isWettkampf(e.anlass)) nodes.push(h('div', { class: 'hinweis' }, t('Für Wettkampfnachweise muss mindestens ein Halbprogramm geschossen sein.')));
       infoBox.replaceChildren(...nodes);
@@ -258,14 +308,20 @@
     function applyTemplate() {
       const d = disc();
       if (!d || hasData()) return;
-      const names = d.phasen && d.phasen.length ? d.phasen : ['Serien'];
+      const names = SB.ablaufPhasen(SB.ablaufOf(e), d);
       if (e.phasen.length === 1 && !e.phasen[0].serien.length || e.phasen.every((p) => !p.serien.length) || isGesamt()) {
         e.phasen = names.map((n) => ({ name: n, serien: [] }));
       }
       if (isGesamt()) ensureGesamtRows(true);
     }
     // ---- Nur Gesamtergebnis: je Phase eine Zeile mit Schusszahl und Ringen ----
-    function programNeed() { const p = SB.calc.programmShots(disc()); return p ? (e.programm === 'halb' ? p.halb : p.voll) : 0; }
+    // Bei einem Ablaufteil (Training) gilt der Anteil dieses Teils am Programm, beim eigenen Ablauf keine Vorgabe
+    function programNeed() {
+      const d = disc(), p = SB.calc.programmShots(d), a = SB.ablaufOf(e);
+      if (!p || a === 'eigen') return 0;
+      const n = p ? (e.programm === 'halb' ? p.halb : p.voll) : 0;
+      return a && d.phasen && d.phasen.length > 1 ? Math.ceil(n / d.phasen.length) : n;
+    }
     function phaseDefaults() {
       const need = programNeed(), n = Math.max(1, e.phasen.length), out = [];
       let left = need;
@@ -281,6 +337,33 @@
       });
     }
     function redrawAll() { drawErfassung(); drawWertung(); drawSerien(); drawSumme(); drawVerlauf(); drawInfo(); }
+    // ---- Ablauf im Training: ganzes Programm, nur Präzision, nur Duell/Zeitserie oder eigener Ablauf ohne Wertung ----
+    const ablaufBox = h('div');
+    const hatTeile = (d) => !!(d && d.phasen && d.phasen.length > 1);
+    function drawAblauf() {
+      if (e.anlass !== 'training') { ablaufBox.replaceChildren(); return; }
+      const d = disc(), a = SB.ablaufOf(e);
+      const opts = [['', t('Komplett')]];
+      if (hatTeile(d) || a === 'praezision' || a === 'duell') opts.push(['praezision', SB.ablaufName('praezision', d)], ['duell', SB.ablaufName('duell', d)]);
+      opts.push(['eigen', t('Eigen')]);
+      const hilfe = {
+        '': t('Ganzes Programm. Zählt für den Ø und für die Bestleistung.'),
+        praezision: t('Nur der Teil {n}. Zählt für den Ø {n}, nicht für den Gesamt-Ø und nicht für die Bestleistung.', { n: SB.ablaufName('praezision', d) }),
+        duell: t('Nur der Teil {n}. Zählt für den Ø {n}, nicht für den Gesamt-Ø und nicht für die Bestleistung.', { n: SB.ablaufName('duell', d) }),
+        eigen: t('Eigener Ablauf ohne Wertung: bleibt im Schießbuch und die Schüsse zählen für die Waffe, aber nicht für Ø und Bestleistung.'),
+      }[a];
+      ablaufBox.replaceChildren(h('div', { class: 'f ablauf' }, h('span', null, t('Ablauf')),
+        ui.seg(opts, a, setAblauf, ro()),
+        h('div', { class: 'hilfe' }, hilfe)));
+    }
+    async function setAblauf(v) {
+      if (v === SB.ablaufOf(e)) return;
+      if (hasData() && !(await ui.confirm(t('Beim Wechsel des Ablaufs werden die eingetragenen Werte gelöscht. Fortfahren?'), { ok: t('Fortfahren'), danger: true }))) { drawAblauf(); return; }
+      if (v) e.ablauf = v; else delete e.ablauf;
+      e.phasen = SB.ablaufPhasen(v, disc()).map((n) => ({ name: n, serien: [] }));
+      if (isGesamt()) ensureGesamtRows(true);
+      mark(); drawAblauf(); redrawAll();
+    }
     function drawErfassung() {
       serienHead.textContent = isGesamt() ? t('Ergebnis') : t('Serien');
       erfassungBox.replaceChildren(h('div', { class: 'f' }, h('span', null, t('Erfassung')),
@@ -304,8 +387,9 @@
       const d = disc(), p = SB.calc.programmShots(d);
       if (!p) { ui.toast(t('Für diese Disziplin ist kein Programmumfang hinterlegt – Serien von Hand hinzufügen.'), true); return; }
       if (hasData()) { ui.toast(t('Es sind bereits Serien mit Werten eingetragen.'), true); return; }
-      const need = e.programm === 'halb' ? p.halb : p.voll;
-      const names = d.phasen && d.phasen.length ? d.phasen : ['Serien'];
+      const need = programNeed();
+      const names = SB.ablaufPhasen(SB.ablaufOf(e), d);
+      if (!need) { ui.toast(t('Für einen eigenen Ablauf gibt es keine Vorgabe – Serien von Hand hinzufügen.'), true); return; }
       const size = sizeDefault();
       const perPhase = Math.ceil(need / names.length);
       let left = need;
@@ -571,10 +655,9 @@
         const prev = weapon();
         e.waffeId = v; mark();
         const w = SB.waffen.get(v);
-        if (w && (!e.munition || (prev && e.munition === prev.kaliber))) { e.munition = w.kaliber || ''; munitionIn.value = e.munition; }
-        drawMunList();
+        if (w && (!e.munition || (prev && (e.munition === prev.kaliber || SB.waffen.kaliberListe(prev).indexOf(e.munition) >= 0)))) e.munition = w.kaliber || '';
         if (isNew && !discManuell) { const d = autoDisc(); if (d && d.id !== e.disziplinId) { setDisc(d); return; } }
-        drawInfo();
+        drawDisc(); drawKaliber(); drawInfo();
       }, ro());
       const form = h('div', null,
         lockBanner,
@@ -583,12 +666,19 @@
           ui.field(t('Schießstätte'), h('input', { type: 'text', value: e.ort || '', list: 'orte-vorschlag', disabled: ro(), autocomplete: 'off', oninput: (ev) => { e.ort = ev.target.value; mark(); } }))),
         h('datalist', { id: 'orte-vorschlag' }, orte.map((o) => h('option', { value: o }))),
         ui.field(t('Waffe'), wSel, !ws.length && !ro() ? t('Noch keine Waffe angelegt.') : null),
+        kalInfo,
         !ws.length && !ro() ? h('div', { class: 'btnzeile', style: { marginTop: '-4px' } }, h('button', { class: 'btn sek klein', type: 'button', onclick: () => SB.openWaffe(null, (w) => { e.waffeId = w.id; mark(); build(); }) }, SB.icon('plus'), t('Waffe anlegen'))) : null,
-        h('label', { class: 'f' }, h('span', null, t('Disziplin')), discBtn),
+        h('div', { class: 'f' }, h('span', null, t('Disziplin')), h('div', { class: 'disc-zeile' }, discSel, discSuche), discSub),
+        kalBox,
         infoBox,
-        ui.field(t('Anlass'), ui.select(SB.ANLAESSE.map((a) => [a[0], t(a[1])]), e.anlass, (v) => { e.anlass = v; mark(); drawInfo(); }, ro())),
-        ui.field(t('Munition (Sorte / Kaliber)'), munitionIn, t('Freiwillig: Sorte, Hersteller oder Los der verschossenen Munition. Für das Schießbuch nach § 14 WaffG ist sie nicht vorgeschrieben; vorbelegt ist das Kaliber der Waffe.')),
-        munList,
+        ui.field(t('Anlass'), ui.select(SB.ANLAESSE.map((a) => [a[0], t(a[1])]), e.anlass, (v) => {
+          const vorher = SB.ablaufOf(e);
+          e.anlass = v; mark();
+          // Wettkämpfe sind immer vollständige Programme
+          if (v !== 'training' && e.ablauf) { delete e.ablauf; if (vorher && !hasData()) { e.phasen = SB.ablaufPhasen('', disc()).map((n) => ({ name: n, serien: [] })); if (isGesamt()) ensureGesamtRows(true); } redrawAll(); }
+          drawAblauf(); drawInfo();
+        }, ro())),
+        ablaufBox,
         h('div', { class: 'f' }, h('span', null, t('Programm')), ui.seg([['voll', t('Vollprogramm')], ['halb', t('Halbprogramm')], ['frei', t('Frei / Training')]], e.programm, (v) => { e.programm = v; mark(); if (isGesamt() && !hasData()) ensureGesamtRows(true); drawInfo(); drawSerien(); }, ro())),
         serienHead,
         erfassungBox,
@@ -610,9 +700,8 @@
         } }, SB.icon('muell'), t('Eintrag löschen'))) : null
       );
       sh.body.replaceChildren(form);
-      discBtn.disabled = ro();
-      munitionIn.disabled = ro();
-      drawLock(); drawDisc(); drawMunList(); drawErfassung(); drawWertung(); drawInfo(); drawSerien(); drawSumme(); drawVerlauf(); drawFotos(); drawSig();
+      discSel.disabled = ro(); discSuche.disabled = ro();
+      drawLock(); drawDisc(); drawKaliber(); drawAblauf(); drawErfassung(); drawWertung(); drawInfo(); drawSerien(); drawSumme(); drawVerlauf(); drawFotos(); drawSig();
       sh.setActions(null);
       sh.setTitle(isNew ? t('Neuer Eintrag') : SB.fmtDate(e.datum));
       footer();
@@ -674,7 +763,7 @@
       if (e.waffeId && !e.disziplinId) { const d0 = autoDisc(); if (d0) { e.disziplinId = d0.id; if (!wertungManuell) e.wertung = SB.calc.wertungStd(d0); } }
       applyTemplate();
       const w0 = weapon();
-      if (w0 && !e.munition) { e.munition = w0.kaliber || ''; munitionIn.value = e.munition; }
+      if (w0 && !e.munition) e.munition = w0.kaliber || '';
     }
     build();
     if (isNew && !SB.waffen.list().length) ui.toast(t('Lege zuerst eine Waffe an.'));

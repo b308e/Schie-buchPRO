@@ -66,6 +66,7 @@
 
     function zeile(x) {
       const an = SB.teile.istGewaehlt(x.key);
+      const fest = !!x.fest;
       const fehl = !!SB.teile.fehler[x.key];
       const laedt = busy === x.key || (an && !fehl && !SB.teile.geladen(x.key));
       const offline = gesp.has(x.key) || test;
@@ -73,13 +74,14 @@
       if (fehl) st = h('span', { class: 'b rot' }, t('Laden fehlgeschlagen'));
       else if (laedt) st = h('span', { class: 'b' }, t('Wird geladen …'));
       else if (an) st = h('span', { class: 'b' + (offline ? ' gruen' : '') }, offline ? t('Offline bereit') : t('Geladen'));
-      const t2 = [x.stand ? t('Stand') + ' ' + x.stand : '', t('{n} Disziplinen', { n: x.n }), t('ca. {k} KB', { k: x.kb }), x.standard ? '' : t('Zusatzprogramm')].filter(Boolean).join(' · ');
+      const t2 = [x.stand ? t('Stand') + ' ' + x.stand : '', t('{n} Disziplinen', { n: x.n }), t('ca. {k} KB', { k: x.kb }), fest ? t('immer geladen') : ''].filter(Boolean).join(' · ');
       return h('label', { class: 'teil' + (an ? '' : ' aus') },
-        h('input', { type: 'checkbox', checked: an, disabled: !!busy || test, 'aria-label': x.kurz, onchange: (e) => toggle(x, e.target.checked) }),
+        h('input', { type: 'checkbox', checked: an, disabled: !!busy || test || fest, 'aria-label': x.kurz, onchange: (e) => toggle(x, e.target.checked) }),
         h('div', { class: 'mitte' },
           h('div', { class: 't1' }, t(x.name)),
           h('div', { class: 't2' }, t2),
           x.quelle ? h('div', { class: 't3' }, t('Quelle') + ': ' + t(x.quelle)) : null,
+          fest ? h('div', { class: 't3' }, t('Enthält: {l}', { l: (x.ids || []).map((id) => id.replace(/^[a-z]+-/, '')).join(', ') })) : null,
           fehl && !busy ? h('button', { class: 'btn sek klein', type: 'button', onclick: (e) => { e.preventDefault(); e.stopPropagation(); nochmal(x); } }, t('Erneut laden')) : null),
         st);
     }
@@ -94,7 +96,7 @@
     }
 
     // „BDS-SP“ nicht am Bindestrich umbrechen
-    const einleitung = t('Hier wählst du, welche Disziplinlisten die App lädt und für den Offline-Betrieb auf diesem Gerät speichert. Vorgewählt sind DSB und BDS-SP (das BDS-Standardprogramm). Weitere Programme wie Steel Challenge und Western schaltest du bei Bedarf dazu.');
+    const einleitung = t('Hier wählst du, welche Disziplinlisten die App lädt und für den Offline-Betrieb auf diesem Gerät speichert. Immer geladen ist die Basisliste mit 2.53, 2.40, 1001 und 1101. Die vollständigen Listen DSB und BDS-SP (das BDS-Standardprogramm) sowie Steel Challenge und Western schaltest du bei Bedarf dazu.');
     const intro = einleitung.split('BDS-SP').flatMap((x, i) => (i ? [h('span', { style: { whiteSpace: 'nowrap' } }, 'BDS-SP'), x] : [x]));
     main.append(
       h('p', { class: 'muted', style: { marginTop: 0, fontSize: '16px' } }, ...intro),

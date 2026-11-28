@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OneDrive einrichten</title>
+<meta name="description" content="Schritt-für-Schritt-Anleitung: OneDrive als Cloud-Backup für das Schießbuch einrichten">
+<style>
+:root{--bg:#F3F4F0;--card:#FFFFFF;--ink:#171B1F;--muted:#5B636B;--line:#DCDfD8;--accent:#8A6A1F;--accent-bg:#F6EEDB;--warn:#9A3B12;--warn-bg:#FBEBE2;--ok:#2F6B3A;--ok-bg:#E5F1E6;--code:#EEF0EC}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171B1F;--card:#20262B;--ink:#ECEDEA;--muted:#A3ABB2;--line:#343C43;--accent:#E0B45A;--accent-bg:#2E2a1f;--warn:#F0A07A;--warn-bg:#3A2620;--ok:#8FCB98;--ok-bg:#1F3324;--code:#2A3137}}
+:root[data-theme="dark"]{--bg:#171B1F;--card:#20262B;--ink:#ECEDEA;--muted:#A3ABB2;--line:#343C43;--accent:#E0B45A;--accent-bg:#2E2a1f;--warn:#F0A07A;--warn-bg:#3A2620;--ok:#8FCB98;--ok-bg:#1F3324;--code:#2A3137}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;line-height:1.2;margin:6px 0 6px}
+h2{font-size:19px;margin:0 0 8px;display:flex;gap:10px;align-items:baseline}
+h3{font-size:16px;margin:16px 0 6px}
+.sub{color:var(--muted);margin:0 0 18px}
+.zurueck{display:inline-block;margin-bottom:8px;color:var(--accent);text-decoration:none;font-weight:600}
+.karte{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.nr{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--card);font-size:15px;font-weight:700;flex:none}
+.werte{background:var(--accent-bg);border-color:transparent}
+.wert{margin:10px 0 0}
+.wert span{display:block;font-size:13px;color:var(--muted);margin-bottom:3px}
+.copy{display:flex;gap:8px;align-items:stretch}
+code,.code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);border-radius:6px;padding:2px 6px;overflow-wrap:anywhere}
+.copy code{flex:1;display:block;padding:9px 10px;user-select:all}
+button.kopie{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:0 12px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+ol,ul{padding-left:22px;margin:8px 0}
+li{margin:5px 0}
+a{color:var(--accent)}
+a.link{font-weight:600}
+.feld{border-left:3px solid var(--accent);padding:2px 0 2px 10px;margin:8px 0}
+.feld b{display:block}
+.hinweis{border-radius:8px;padding:10px 12px;margin:10px 0;font-size:15px;background:var(--code)}
+.hinweis.warn{background:var(--warn-bg);color:var(--ink)}
+.hinweis.warn b{color:var(--warn)}
+.hinweis.ok{background:var(--ok-bg)}
+.en{color:var(--muted);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 8px;border-top:1px solid var(--line)}
+th{font-size:13px;color:var(--muted);font-weight:600;border-top:0}
+td:first-child{font-weight:600;overflow-wrap:anywhere;width:36%}
+.tabelle{overflow-x:auto}
+footer{color:var(--muted);font-size:13px;margin-top:24px}
+@media (max-width:560px){table,thead,tbody,tr,td{display:block;width:100%!important}thead{display:none}tr{border-top:1px solid var(--line);padding:8px 0}td{border:0;padding:3px 0}td:nth-child(2)::before{content:"Ursache: ";color:var(--muted);font-weight:600}td:nth-child(3)::before{content:"Lösung: ";color:var(--muted);font-weight:600}}
+@media print{body{background:#fff}.karte{break-inside:avoid}button.kopie,.zurueck{display:none}}
+</style>
+</head>
+<body>
+<main>
+<a class="zurueck" id="zurueck" href="../">‹ Zurück zum Schießbuch</a>
+<h1>OneDrive als Cloud-Backup einrichten</h1>
+<p class="sub">Einmalig, etwa 10 Minuten, kostenlos. Du brauchst ein Microsoft-Konto (z. B. outlook.de, hotmail.de, live.de) und einen Browser am PC oder Handy.</p>
+
+<section class="karte werte">
+<h2>Deine Werte zum Kopieren</h2>
+<div class="wert"><span>Umleitungs-URI, Plattform „Single-Page-Anwendung (SPA)“ (Schritt 1 und 3)</span><div class="copy"><code id="ru">…</code><button class="kopie" type="button" data-copy="ru">Kopieren</button></div></div>
+<div class="wert"><span>Berechtigung (Schritt 4): Microsoft Graph › Delegiert</span><div class="copy"><code id="perm">Files.ReadWrite.AppFolder</code><button class="kopie" type="button" data-copy="perm">Kopieren</button></div></div>
+<div class="wert"><span>Vorschlag für den Namen der Registrierung (Schritt 1)</span><div class="copy"><code id="appname">Schießbuch</code><button class="kopie" type="button" data-copy="appname">Kopieren</button></div></div>
+<div class="wert"><span>Feld „Verzeichnis“ in der App (Schritt 5)</span><div class="copy"><code id="tenant">common</code><button class="kopie" type="button" data-copy="tenant">Kopieren</button></div></div>
+<div class="hinweis warn" id="dateiWarnung" hidden><b>Achtung:</b> Diese Seite wurde nicht über https geöffnet. Die Umleitungs-URI oben ist nur ein Platzhalter. Öffne die Anleitung aus der App heraus (Menü › Backup &amp; Austausch › Cloud-Backup), dann steht hier die richtige Adresse.</div>
+</section>
+
+<section class="karte">
+<h2>Was du gleich einrichtest</h2>
+<p>Du legst bei Microsoft eine eigene „App-Registrierung“ an. Damit weiß Microsoft, dass deine Schießbuch-Adresse in deinem OneDrive speichern darf. Die App bekommt nur Zugriff auf ihren eigenen App-Ordner (in OneDrive unter <b>Apps › Schießbuch</b>), nicht auf deine übrigen Dateien. Das Backup wird vor dem Hochladen mit deinem Passwort verschlüsselt.</p>
+<div class="hinweis">Die Registrierung erfolgt im <b>Microsoft Entra Admin Center</b> (früher „Azure Active Directory“). Microsoft lässt neue Registrierungen nur in einem Verzeichnis zu. Meldet die Seite, dass dein Konto kein Verzeichnis hat oder keine Apps registrieren darf, legst du zuerst ein kostenloses Azure-Konto unter <a href="https://azure.microsoft.com/de-de/free/" target="_blank" rel="noopener">azure.microsoft.com/free</a> an. Dabei entsteht ein „Standardverzeichnis“. Microsoft kann dabei eine Identitätsprüfung verlangen; die App-Registrierung selbst kostet nichts.</div>
+</section>
+
+<section class="karte">
+<h2><span class="nr">1</span>Neue App-Registrierung anlegen</h2>
+<ol>
+<li>Öffne <a class="link" href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">App-Registrierungen im Entra Admin Center</a> und melde dich an. <span class="en">Alternativ: <a href="https://portal.azure.com" target="_blank" rel="noopener">portal.azure.com</a> › „Microsoft Entra ID“ › „App-Registrierungen“.</span></li>
+<li><b>+ Neue Registrierung</b> <span class="en">(+ New registration)</span> wählen.</li>
+</ol>
+<div class="feld"><b>Name</b>Frei wählbar, z. B. <code>Schießbuch</code>. So heißt später auch der App-Ordner in OneDrive.</div>
+<div class="feld"><b>Unterstützte Kontotypen</b> <span class="en">(Supported account types)</span>„Konten in einem beliebigen Organisationsverzeichnis … <b style="display:inline">und persönliche Microsoft-Konten</b> (z. B. Skype, Xbox)“ wählen. <span class="en">(Accounts in any organizational directory … and personal Microsoft accounts)</span></div>
+<div class="feld"><b>Umleitungs-URI</b> <span class="en">(Redirect URI)</span>Plattform <b style="display:inline">Single-Page-Anwendung (SPA)</b> wählen, nicht „Web“, und daneben die Umleitungs-URI aus „Deine Werte“ einfügen: <code id="ru2">…</code></div>
+<p>Dann <b>Registrieren</b> <span class="en">(Register)</span>.</p>
+</section>
+
+<section class="karte">
+<h2><span class="nr">2</span>Anwendungs-ID kopieren</h2>
+<p>Nach dem Registrieren öffnet sich die <b>Übersicht</b> <span class="en">(Overview)</span>. Kopiere die <b>Anwendungs-ID (Client)</b> <span class="en">(Application (client) ID)</span>. Sie sieht so aus: <code>1a2b3c4d-1234-5678-9abc-def012345678</code>.</p>
+<div class="hinweis warn"><b>Nicht verwechseln:</b> „Objekt-ID“ und „Verzeichnis-ID (Mandant)“ sind andere Werte. Einen geheimen Clientschlüssel <span class="en">(Client secret)</span> braucht die App nicht.</div>
+</section>
+
+<section class="karte">
+<h2><span class="nr">3</span>Authentifizierung prüfen</h2>
+<ol>
+<li>Links <b>Authentifizierung</b> <span class="en">(Authentication)</span> öffnen.</li>
+<li>Unter <b>Single-Page-Anwendung</b> muss die Umleitungs-URI stehen. Steht sie unter „Web“, dort löschen und über <b>+ Plattform hinzufügen › Single-Page-Anwendung</b> neu eintragen.</li>
+<li>Öffnest du die App auch mit <code>index.html</code> am Ende (oder umgekehrt ohne), trage diese Form zusätzlich ein: <code id="ruAlt">…</code></li>
+<li>Bei <b>Implizite Gewährung</b> <span class="en">(Implicit grant)</span> keine Häkchen setzen. Die App meldet sich mit dem sicheren Verfahren „Autorisierungscode mit PKCE“ an.</li>
+<li><b>Speichern</b>.</li>
+</ol>
+</section>
+
+<section class="karte">
+<h2><span class="nr">4</span>Berechtigung für den App-Ordner</h2>
+<ol>
+<li>Links <b>API-Berechtigungen</b> <span class="en">(API permissions)</span> öffnen.</li>
+<li><b>+ Berechtigung hinzufügen</b> › <b>Microsoft Graph</b> › <b>Delegierte Berechtigungen</b> <span class="en">(Delegated permissions)</span>.</li>
+<li>Im Suchfeld <code>Files.ReadWrite.AppFolder</code> eingeben, anhaken und <b>Berechtigungen hinzufügen</b>.</li>
+<li>Die vorhandene Berechtigung <code>User.Read</code> darf bleiben.</li>
+</ol>
+<div class="hinweis">Eine „Administratorzustimmung“ ist für private Konten nicht nötig. Du stimmst beim ersten Anmelden selbst zu.</div>
+</section>
+
+<section class="karte">
+<h2><span class="nr">5</span>In der App eintragen und testen</h2>
+<ol>
+<li>Im Schießbuch: <b>Menü › Backup &amp; Austausch › Cloud-Backup</b>, oben <b>OneDrive</b> wählen.</li>
+<li><b>Einrichtung</b> aufklappen, die ID in <b>Anwendungs-ID (Client)</b> einfügen. <b>Verzeichnis</b> auf <code>common</code> lassen. <b>Speichern</b>.</li>
+<li>Ein Backup-Passwort zweimal eingeben (mindestens 8 Zeichen) und <b>Jetzt in OneDrive sichern</b> tippen.</li>
+<li>Microsoft öffnet ein Anmeldefenster. Konto wählen und beim ersten Mal den Zugriff auf den App-Ordner <b>Akzeptieren</b>.</li>
+</ol>
+<div class="hinweis ok">Fertig, wenn die App meldet: „Gesichert in OneDrive … Geprüft“. In deinem OneDrive liegt das Backup unter <b>Apps › Schießbuch</b> (der Ordnername entspricht dem Namen aus Schritt 1).</div>
+<div class="hinweis warn"><b>Passwort merken:</b> Es wird nirgends gespeichert. Ohne Passwort lässt sich das Backup nicht mehr öffnen.</div>
+</section>
+
+<section class="karte">
+<h2>Typische Fehlermeldungen</h2>
+<div class="tabelle"><table>
+<thead><tr><th>Meldung</th><th>Ursache</th><th>Lösung</th></tr></thead>
+<tbody>
+<tr><td>AADSTS50011 · „Die Umleitungs-URI … stimmt nicht mit den Umleitungs-URIs überein“</td><td>Die Umleitungs-URI fehlt oder weicht ab: Schrägstrich am Ende, mit/ohne index.html, http statt https.</td><td>Genau den Wert aus „Deine Werte“ unter Single-Page-Anwendung eintragen (Schritt 3).</td></tr>
+<tr><td>AADSTS9002326 · „Cross-origin token redemption is permitted only for the 'Single-Page Application' client-type“</td><td>Die URI steht unter der Plattform „Web“ statt „Single-Page-Anwendung“.</td><td>Unter „Web“ löschen, unter „Single-Page-Anwendung“ neu eintragen.</td></tr>
+<tr><td>AADSTS700016 · „Application with identifier … was not found in the directory“</td><td>Anwendungs-ID falsch kopiert, oder im Feld „Verzeichnis“ der App steht ein anderes Verzeichnis.</td><td>Anwendungs-ID aus der Übersicht neu kopieren, Verzeichnis auf <code>common</code>.</td></tr>
+<tr><td>„unauthorized_client: The client does not exist or is not enabled for consumers“ · AADSTS50020</td><td>Bei den Kontotypen sind persönliche Microsoft-Konten nicht zugelassen.</td><td>Am einfachsten die Registrierung löschen und mit dem richtigen Kontotyp neu anlegen (Schritt 1).</td></tr>
+<tr><td>AADSTS65001 · „Administratorgenehmigung erforderlich“</td><td>Arbeits- oder Schulkonto, dessen Organisation Zustimmungen einschränkt.</td><td>Privates Microsoft-Konto verwenden oder die IT der Organisation fragen.</td></tr>
+<tr><td>App: „Zugriff verweigert. Prüfe die Einrichtung …“</td><td>Die Berechtigung Files.ReadWrite.AppFolder fehlt oder wurde beim Anmelden abgelehnt.</td><td>Schritt 4, dann erneut sichern und zustimmen.</td></tr>
+<tr><td>App: „Das Anmeldefenster wurde blockiert …“</td><td>Pop-up-Blocker des Browsers.</td><td>Pop-ups für die Schießbuch-Adresse erlauben und erneut tippen.</td></tr>
+<tr><td>App: „Anmeldung abgebrochen.“</td><td>Das Anmeldefenster wurde vor dem Ende geschlossen.</td><td>Erneut auf „Jetzt sichern“ tippen.</td></tr>
+<tr><td>App: „Anmeldung fehlgeschlagen oder abgelaufen …“</td><td>Anmeldung abgelehnt oder abgelaufen (gültig etwa 1 Stunde).</td><td>Erneut versuchen.</td></tr>
+<tr><td>App: „Die Anmeldung funktioniert nur, wenn die App über https … geöffnet wurde“</td><td>Die App wurde als lose Datei oder über http geöffnet.</td><td>Die App über ihre https-Adresse öffnen.</td></tr>
+<tr><td>App: „Noch keine Client-ID eingetragen.“</td><td>Feld „Anwendungs-ID (Client)“ ist leer.</td><td>Schritt 5, Punkt 2.</td></tr>
+<tr><td>App: „Der Speicher beim Anbieter ist voll.“</td><td>Der OneDrive-Speicher ist voll.</td><td>Platz schaffen oder unter „Alte Backups“ nur die letzten 5 behalten.</td></tr>
+<tr><td>App: „Der Anbieter hat mit einem Fehler geantwortet (…)“</td><td>Sonstiger Fehler bei Microsoft, die Zahl in Klammern ist der Fehlercode.</td><td>Später erneut versuchen. Bei 401/403 Schritt 3 und 4 prüfen.</td></tr>
+</tbody></table></div>
+</section>
+
+<footer>Schießbuch · Anleitung OneDrive · Stand 11/2026. Die Bezeichnungen im Entra Admin Center ändern sich gelegentlich; in Klammern stehen die englischen Namen.</footer>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var secure = /^https:$/.test(location.protocol) || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  var basis = new URL('../', location.href);
+  var ru = q.get('ru') || (secure ? basis.origin + basis.pathname : 'https://deine-adresse.example/');
+  var alt = /\/$/.test(ru) ? ru + 'index.html' : ru.replace(/index\.html$/, '');
+  document.getElementById('ru').textContent = ru;
+  document.getElementById('ru2').textContent = ru;
+  document.getElementById('ruAlt').textContent = alt;
+  if (!secure && !q.get('ru')) document.getElementById('dateiWarnung').hidden = false;
+  if (window.self !== window.top) document.getElementById('zurueck').hidden = true;
+  if (q.get('theme') === 'light' || q.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', q.get('theme'));
+  document.querySelectorAll('button.kopie').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var txt = document.getElementById(b.getAttribute('data-copy')).textContent;
+      var done = function () { var o = b.textContent; b.textContent = 'Kopiert ✓'; setTimeout(function () { b.textContent = o; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { fallback(txt); done(); });
+      else { fallback(txt); done(); }
+    });
+  });
+  function fallback(txt) {
+    var ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove();
+  }
+})();
+</script>
+</body>
+</html>
