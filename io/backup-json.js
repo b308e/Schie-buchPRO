@@ -30,6 +30,7 @@
         const fresh = SB.merge(SB.defaults(), d);
         fresh.settings = keep;
         SB.state = fresh;
+        SB.wbk.abgleich();
         r.added = fresh.eintraege.length;
         r.waffen = fresh.waffen.length;
         SB.persist();
@@ -48,6 +49,9 @@
       Object.keys(dd.over || {}).forEach((k) => { if (!S.disz.over[k]) S.disz.over[k] = dd.over[k]; });
       (dd.fav || []).forEach((f) => { if (S.disz.fav.indexOf(f) < 0) S.disz.fav.push(f); });
       if (!S.profile.name && d.profile && d.profile.name) S.profile = SB.merge(SB.defaults().profile, d.profile);
+      // WBKs aus dem Backup ergänzen (gleiche Nummer = gleiche Karte; fehlende Art/Behörde werden ergänzt)
+      ((d.profile && d.profile.wbks) || []).forEach((k) => { if (!k || !k.nr) return; const cur = SB.wbk.get(k.nr); if (!cur) SB.wbk.list().push(Object.assign(SB.wbk.blank(), k)); else { if (!cur.art) cur.art = k.art || ''; if (!cur.behoerde) cur.behoerde = k.behoerde || ''; } });
+      SB.wbk.abgleich();
       SB.persist();
       teile();
       return r;

@@ -54,6 +54,7 @@
       // additiv (Version 1 bleibt): nur vorhanden, wenn im Eintrag gesetzt
       if (e.wertung) out.wertung = e.wertung;
       if (e.erfassung === 'gesamt') out.erfassung = 'gesamt';
+      if (SB.ablaufOf(e)) out.ablauf = SB.ablaufOf(e);
       return out;
     },
 

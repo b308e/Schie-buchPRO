@@ -5,6 +5,27 @@
   const bind = (obj, key) => (v) => { obj[key] = v; SB.save(); };
   const inp = (obj, key, o) => ui.text(obj[key], bind(obj, key), o);
 
+  // Waffenbesitzkarten: Art (grün, gelb, rot), Nummer, ausstellende Behörde
+  function wbkListe() {
+    const box = h('div', { class: 'wbk-liste' });
+    const draw = () => box.replaceChildren(
+      ...SB.wbk.list().map((k) => h('div', { class: 'karte wbk-karte' },
+        h('div', { class: 'f' }, h('span', null, t('Art der WBK')), ui.seg(SB.wbk.arten(), k.art, (v) => { k.art = v; SB.save(); })),
+        h('div', { class: 'zwei' },
+          ui.field(t('WBK-Nummer'), ui.text(k.nr, SB.debounce((v) => SB.wbk.umbenennen(k, v), 300), { autocomplete: 'off', autocapitalize: 'characters' })),
+          ui.field(t('Ausstellende Behörde'), ui.text(k.behoerde, bind(k, 'behoerde'), { placeholder: t('z. B. Landratsamt …') }))),
+        h('div', { class: 'btnzeile' },
+          h('span', { class: 'muted', style: { fontSize: '13px', flex: '1' } }, t('{n} Waffen eingetragen', { n: SB.wbk.nutzer(k) })),
+          h('button', { class: 'btn sek klein', type: 'button', onclick: async () => {
+            const n = SB.wbk.nutzer(k);
+            if (n && !(await ui.confirm(t('Auf dieser WBK sind {n} Waffen eingetragen. Beim Entfernen verlieren sie die Zuordnung. Trotzdem entfernen?', { n }), { ok: t('Entfernen'), danger: true }))) return;
+            SB.wbk.entfernen(k); draw();
+          } }, SB.icon('muell'), t('Entfernen'))))),
+      h('button', { class: 'btn sek', type: 'button', onclick: () => { SB.wbk.list().push(SB.wbk.blank()); SB.save(); draw(); } }, SB.icon('plus'), t('WBK hinzufügen')));
+    draw();
+    return box;
+  }
+
   // Liste aus {verband, nr}-Paaren
   function paare(arr, ph) {
     const box = h('div');
@@ -27,7 +48,9 @@
       ui.field(t('Straße und Hausnummer'), inp(P, 'strasse', { autocomplete: 'street-address' })),
       h('div', { class: 'zwei', style: { gridTemplateColumns: '1fr 2fr' } }, ui.field(t('PLZ'), inp(P, 'plz', { inputmode: 'numeric', autocomplete: 'postal-code' })), ui.field(t('Ort'), inp(P, 'ort', { autocomplete: 'address-level2' }))),
       h('div', { class: 'f' }, h('span', null, t('Mitgliedsnummern je Verband')), paare(P.mitgliedschaften, t('Mitgliedsnummer'))),
-      ui.field(t('WBK-Nummer'), inp(P, 'wbkNr', { autocomplete: 'off' }), t('Optional. Wird nur in deinen Daten gespeichert; pro Waffe kann zusätzlich eine eigene WBK-Nummer eingetragen werden.')),
+      h('h3', null, t('Waffenbesitzkarten')),
+      h('div', { class: 'hilfe', style: { marginBottom: '8px' } }, t('Optional. Bei jeder Waffe wählst du eine dieser Karten aus. Nummer und Behörde erscheinen im Waffenüberlassungsschein.')),
+      wbkListe(),
       h('h3', null, t('Sachkundenachweis')),
       sachkunde(P),
 

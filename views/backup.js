@@ -19,6 +19,7 @@
 
       h('h3', null, t('Exportieren')),
       h('div', { class: 'status' }, last ? t('Letztes Backup: {d}', { d: SB.fmtDate(last.slice(0, 10)) }) : t('Noch kein Backup erstellt.')),
+      ui.field(t('Erinnerung an das Backup'), ui.select([[0, t('Aus')], [7, t('nach 7 Tagen')], [14, t('nach 14 Tagen')], [30, t('nach 30 Tagen')], [60, t('nach 60 Tagen')], [90, t('nach 90 Tagen')]], +SB.state.settings.backupTage || 0, (v) => { SB.state.settings.backupTage = +v; SB.persist(); }), t('Ab fünf Einträgen erscheint im Schießbuch ein Hinweis, wenn das letzte Backup älter ist.')),
       h('label', { class: 'f', style: { display: 'flex', gap: '10px', alignItems: 'center' } },
         h('input', { type: 'checkbox', style: { width: '22px', height: '22px', minHeight: 0 }, checked: true, onchange: (e) => { withFotos = e.target.checked; } }),
         h('span', { style: { margin: 0, color: 'var(--ink)' } }, t('Trefferbilder im Backup mitsichern'))),

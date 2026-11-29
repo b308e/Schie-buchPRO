@@ -19,11 +19,13 @@
         trendTeil: 'gesamt',
         teile: null,
         quartal: 'kalender',
+        backupTage: 30,
+        plusUeberall: false,
         cloud: { provider: 'google', google: { clientId: '' }, onedrive: { clientId: '', tenant: 'common' }, keep: 0, last: null },
         sync: { url: '', method: 'POST', authHeader: 'Authorization', token: '', auto: false, fotos: false, signaturen: true, deviceId: SB.uid() },
       },
       profile: {
-        name: '', vorname: '', strasse: '', plz: '', ort: '', wbkNr: '', sachkunde: null,
+        name: '', vorname: '', strasse: '', plz: '', ort: '', wbkNr: '', wbks: [], sachkunde: null,
         mitgliedschaften: [{ verband: 'WSV', nr: '' }, { verband: 'BDS', nr: '' }],
         verein: {
           name: 'Schützenverein Breitenstein', strasse: 'Weiherhalde 3', plz: '71093', ort: 'Breitenstein',
@@ -65,6 +67,8 @@
   };
 
   SB.state = SB.load();
+  // WBK-Liste nach dem Laden ergänzen (ältere Daten); läuft nach Definition von SB.wbk weiter unten
+  SB._wbkStart = true;
   SB.lang = SB.state.settings.lang === 'en' ? 'en' : 'de';
 
   SB.persist = function () {
@@ -97,6 +101,7 @@
     upsert(w) {
       const i = SB.state.waffen.findIndex((x) => x.id === w.id);
       if (i >= 0) SB.state.waffen[i] = w; else SB.state.waffen.push(w);
+      SB.wbk.abgleich();
       SB.save();
     },
     // Visierungen einer Waffe (Mehrfachauswahl; ältere Daten haben nur das Einzelfeld "visierung")
@@ -116,6 +121,42 @@
     bauartEff: (w) => { const b = w && w.bauart; if (!b) return ''; return b === 'pistole' && SB.waffen.zubHat(w, 'anschlagschaft') ? 'pistole-as' : b; },
     usedBy: (id) => SB.state.eintraege.filter((e) => e.waffeId === id).length,
     remove(id) { SB.state.waffen = SB.state.waffen.filter((w) => w.id !== id); SB.save(); },
+  };
+
+  // ---------- Waffenbesitzkarten (ab 0.17) ----------
+  // Im Profil: Liste { id, art: 'gruen' | 'gelb' | 'rot' | '', nr, behoerde }. Die Waffe verweist über ihre WBK-Nummer (w.wbkNr)
+  // auf eine dieser Karten; so bleiben Waffen-Import/-Export, Sync und ältere Daten unverändert.
+  SB.wbk = {
+    arten: () => [['gruen', t('Grün')], ['gelb', t('Gelb')], ['rot', t('Rot')]],
+    artName: (a) => ({ gruen: t('Grüne WBK'), gelb: t('Gelbe WBK'), rot: t('Rote WBK') }[a] || t('WBK')),
+    list: () => (Array.isArray(SB.state.profile.wbks) ? SB.state.profile.wbks : (SB.state.profile.wbks = [])),
+    get: (nr) => (nr ? SB.wbk.list().find((k) => k.nr === String(nr).trim()) || null : null),
+    ofWaffe: (w) => (w && w.erlaubnis !== 'frei' ? SB.wbk.get(w.wbkNr) : null),
+    blank: () => ({ id: SB.uid(), art: '', nr: '', behoerde: '' }),
+    label: (k) => (k ? (k.nr || '?') + (k.art ? ' · ' + SB.wbk.artName(k.art) : '') + (k.behoerde ? ' · ' + k.behoerde : '') : '—'),
+    // Neue Nummer einer Karte: Waffen mit der alten Nummer ziehen mit
+    umbenennen(k, nr) {
+      const alt = k.nr; nr = String(nr || '').trim();
+      if (alt) SB.state.waffen.forEach((w) => { if (w.wbkNr === alt) w.wbkNr = nr; });
+      k.nr = nr;
+      SB.save();
+    },
+    entfernen(k) {
+      SB.state.profile.wbks = SB.wbk.list().filter((x) => x !== k);
+      if (k.nr) SB.state.waffen.forEach((w) => { if (w.wbkNr === k.nr) w.wbkNr = ''; });
+      SB.save();
+    },
+    nutzer: (k) => (k && k.nr ? SB.state.waffen.filter((w) => w.wbkNr === k.nr).length : 0),
+    // Übernahme alter Daten: WBK-Nummer aus dem Profil und aus den Waffen werden zu Karten (Art und Behörde leer). Rückgabe: Anzahl neuer Karten
+    abgleich() {
+      const P = SB.state.profile, L = SB.wbk.list();
+      let n = 0;
+      const add = (nr) => { nr = String(nr || '').trim(); if (nr && !L.some((k) => k.nr === nr)) { L.push(Object.assign(SB.wbk.blank(), { nr })); n++; } };
+      add(P.wbkNr);
+      if (P.wbkNr) P.wbkNr = ''; // Einzelfeld ist ab 0.17 durch die Liste ersetzt
+      SB.state.waffen.forEach((w) => { if (w.wbkNr) { w.wbkNr = String(w.wbkNr).trim(); add(w.wbkNr); } });
+      return n;
+    },
   };
 
   // ---------- Disziplinen ----------
@@ -622,12 +663,12 @@
     const r = Math.round(avg * 100 + 1e-9) / 100;
     return r >= g[2] ? 'gold' : r >= g[1] ? 'silber' : r >= g[0] ? 'bronze' : '';
   };
-  // Waffenart (KW/LW) einer Menge von Einträgen für die Farbstufe. Keine Stufe bei gemischten Arten, anderer Einheit
-  // oder Zehntelwertung (die Grenzen gelten für ganze Ringe).
+  // Waffenart (KW/LW) einer Menge von Einträgen für die Farbstufe. Keine Stufe bei gemischten Arten oder anderer Einheit.
+  // Zehntelwertung bekommt dieselben Grenzen wie Ganzringwertung (ab 0.17).
   calc.avgArt = function (list) {
     let art = '';
     for (const e of list) {
-      if (calc.unitOf(e) !== 'ringe' || e.wertung === 'zehntel') return '';
+      if (calc.unitOf(e) !== 'ringe') return '';
       const d = SB.entries.discOf(e), w = SB.entries.waffeOf(e);
       const a = d && (d.art === 'KW' || d.art === 'LW') ? d.art : w && (w.art === 'KW' || w.art === 'LW') ? w.art : '';
       if (!a || (art && a !== art)) return '';
@@ -786,4 +827,5 @@
   SB.stufe = (k) => SB.ANLASS_STUFE[k] || '';
   SB.isWettkampf = (k) => k && k !== 'training';
 
+  if (SB._wbkStart) { delete SB._wbkStart; if (SB.wbk.abgleich()) SB.persist(); }
 })();

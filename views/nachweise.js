@@ -8,6 +8,8 @@
     A: { from: '', to: '', waffeId: '', onlyLocked: false, serien: true, fotos: false },
     B: { ref: '', mode: '', art: '', waffeId: '' },
     C: { from: '', to: '', waffen: null, bds: false },
+    // Überlassung: nur im Arbeitsspeicher, der Empfänger wird nicht gespeichert
+    D: { zweck: 'a', von: '', bis: '', waffen: [], empf: { name: '', strasse: '', ort: '' } },
   });
 
   const dateIn = (v, fn) => h('input', { type: 'date', value: v || '', onchange: (e) => fn(e.target.value) });
@@ -28,11 +30,12 @@
     if (S.modus === 'B') {
       return { ref: S.B.ref || SB.today(), mode: S.B.mode || (SB.state.settings.quartal === 'rolling' ? 'rolling' : 'kalender'), art: S.B.art, waffeId: S.B.waffeId };
     }
+    if (S.modus === 'D') return SB.clone(S.D);
     return { from: S.C.from, to: S.C.to, waffen: cWaffen(), bds: S.C.bds };
   }
   function build() {
     const o = options();
-    return S.modus === 'A' ? SB.print.buildA(o) : S.modus === 'B' ? SB.print.buildB(o) : SB.print.buildC(o);
+    return S.modus === 'A' ? SB.print.buildA(o) : S.modus === 'B' ? SB.print.buildB(o) : S.modus === 'D' ? SB.print.buildD(o) : SB.print.buildC(o);
   }
 
   // ---------- Vorschau / Druck / Export ----------
@@ -104,7 +107,7 @@
 
   SB.views.nachweise = function (main) {
     main.append(h('div', { class: 'titelzeile' }, h('h2', null, t('Nachweise & Druck'))));
-    main.append(ui.seg([['A', t('Schießbuch')], ['B', t('Besitz')], ['C', t('Wettkampf')]], S.modus, (v) => { S.modus = v; ui.refresh(); }));
+    main.append(ui.seg([['A', t('Schießbuch')], ['B', t('Besitz')], ['C', t('Wettkampf')], ['D', t('Überlassung')]], S.modus, (v) => { S.modus = v; ui.refresh(); }));
 
     const box = h('div', { style: { marginTop: '12px' } });
     main.append(box);
@@ -175,6 +178,44 @@
           h('div', { class: 'liste', style: { marginTop: '8px' } }, r.excluded.slice(0, 40).map((x) => h('button', { class: 'eintrag', type: 'button', onclick: () => SB.openEntry(x.e.id) },
             h('div', null, h('div', { class: 't1' }, SB.fmtDate(x.e.datum), ' · ', SB.waffen.label(SB.entries.waffeOf(x.e))), h('div', { class: 't2' }, x.why)))))));
       }
+    }
+
+    if (S.modus === 'D') {
+      const D = S.D;
+      const tx = (obj, k, ph) => ui.text(obj[k], (v) => { obj[k] = v; }, { placeholder: ph || '', autocomplete: 'off' });
+      box.append(
+        h('p', { class: 'muted' }, t('Waffenüberlassungsschein für die vorübergehende Überlassung an einen anderen Berechtigten (§ 12 Abs. 1 Nr. 1 WaffG). Überlasser sind immer deine Angaben aus dem Profil.')),
+        ui.field(t('Zweck der Überlassung'), ui.select([['a', t('Für einen vom Bedürfnis umfassten Zweck (Training, Wettkampf, Jagd) – § 12 Abs. 1 Nr. 1 a WaffG')], ['b', t('Zur sicheren Verwahrung oder Beförderung – § 12 Abs. 1 Nr. 1 b WaffG')]], D.zweck, (v) => { D.zweck = v; ui.refresh(); })),
+        h('div', { class: 'zwei' },
+          ui.field(t('vom'), dateIn(D.von, (v) => { D.von = v; ui.refresh(); })),
+          ui.field(t('bis zum'), dateIn(D.bis, (v) => { D.bis = v; ui.refresh(); }))),
+        h('h3', null, t('Empfänger')),
+        ui.field(t('Name, Vorname'), tx(D.empf, 'name')),
+        ui.field(t('Straße'), tx(D.empf, 'strasse')),
+        ui.field(t('PLZ/Ort'), tx(D.empf, 'ort')),
+        h('div', { class: 'hilfe' }, t('Die Angaben zum Empfänger werden nicht gespeichert.')));
+      const ws = SB.ueberlassung.waffen();
+      D.waffen = D.waffen.filter((id) => ws.some((w) => w.id === id));
+      if (ws.length) {
+        box.append(h('div', { class: 'f' }, h('span', null, t('Waffen')),
+          h('div', { class: 'chips ue-waffen' }, ws.map((w) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(D.waffen.indexOf(w.id) >= 0), onclick: () => {
+            const i = D.waffen.indexOf(w.id);
+            if (i >= 0) D.waffen.splice(i, 1); else D.waffen.push(w.id);
+            ui.refresh();
+          } }, SB.waffen.label(w)))),
+          h('div', { class: 'hilfe' }, t('Zur Auswahl stehen deine erlaubnispflichtigen Waffen mit zugeordneter WBK.'))));
+      } else box.append(h('div', { class: 'hinweis warn' }, t('Keine Waffe mit zugeordneter WBK vorhanden. WBKs im Profil anlegen und den Waffen zuordnen.')));
+      const pr = SB.ueberlassung.pruefen(D);
+      pr.hinweis.forEach((x) => box.append(h('div', { class: 'hinweis ue-hinweis' }, x)));
+      pr.fehler.forEach((x) => box.append(h('div', { class: 'hinweis warn ue-fehler' }, x)));
+      if (pr.tage != null && pr.tage >= 0) box.append(h('div', { class: 'muted', style: { fontSize: '13px' } }, t('Zeitraum: {n} Kalendertage', { n: pr.tage })));
+      const ok = !pr.fehler.length;
+      box.append(h('div', { class: 'btnzeile voll' },
+        h('button', { class: 'btn sek', type: 'button', disabled: !ok, onclick: () => doHtml(build()) }, SB.icon('backup'), t('HTML-Datei')),
+        h('button', { class: 'btn', type: 'button', disabled: !ok, onclick: preview }, SB.icon('druck'), t('Vorschau & Druck'))));
+      if (SB.lang === 'en') box.append(h('div', { class: 'hinweis' }, t('Der Überlassungsschein wird immer auf Deutsch erzeugt.')));
+      box.append(h('div', { class: 'hinweis' }, t('Nachbildung des üblichen Behördenvordrucks. Der Empfänger erhält zusätzlich eine Kopie der WBK. Ob die Behörde dieses Formular akzeptiert, bitte im Zweifel vorab klären.')));
+      return;
     }
 
     if (SB.lang === 'en' && S.modus !== 'A') box.append(h('div', { class: 'hinweis' }, t('Besitz- und Wettkampfnachweis werden immer auf Deutsch erzeugt (Behördenformular).')));

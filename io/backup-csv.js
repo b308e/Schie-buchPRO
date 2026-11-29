@@ -3,7 +3,7 @@
   'use strict';
   const SB = window.SB, t = SB.t;
 
-  const CSV_HEAD = ['ID', 'Datum', 'Schießstätte', 'Waffe', 'Hersteller', 'Kaliber', 'Seriennummer', 'Art', 'Disziplin-Quelle', 'Disziplin-Nr', 'Disziplin', 'Anlass', 'Programm', 'Schuss', 'Ringe', 'Serien', 'Aufsicht', 'Gesperrt', 'Notiz', 'Munition', 'Wertung', 'Erfassung'];
+  const CSV_HEAD = ['ID', 'Datum', 'Schießstätte', 'Waffe', 'Hersteller', 'Kaliber', 'Seriennummer', 'Art', 'Disziplin-Quelle', 'Disziplin-Nr', 'Disziplin', 'Anlass', 'Programm', 'Schuss', 'Ringe', 'Serien', 'Aufsicht', 'Gesperrt', 'Notiz', 'Munition', 'Wertung', 'Erfassung', 'Ablauf'];
   const q = (v) => {
     const s = v == null ? '' : String(v);
     return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -14,7 +14,7 @@
       SB.entries.sorted().forEach((e) => {
         const w = SB.entries.waffeOf(e) || {}, d = SB.entries.discOf(e) || {}, c = SB.calc.entry(e);
         const serien = (e.phasen || []).map((p) => p.name + ':' + (p.serien || []).map((s) => (s.ringe == null || s.ringe === '' ? '' : s.ringe) + (+s.schuss !== 10 ? '/' + s.schuss : '')).join(',')).join('|');
-        rows.push([e.id, e.datum, e.ort, w.name, w.hersteller, w.kaliber, w.serial, w.art, d.src, d.nr, d.titel, e.anlass, e.programm, c.shots, c.rings, serien, e.aufsicht, e.locked ? 'ja' : 'nein', (e.notiz || '').replace(/\r?\n/g, ' '), e.munition || '', e.wertung || '', e.erfassung === 'gesamt' ? 'gesamt' : ''].map(q).join(';'));
+        rows.push([e.id, e.datum, e.ort, w.name, w.hersteller, w.kaliber, w.serial, w.art, d.src, d.nr, d.titel, e.anlass, e.programm, c.shots, c.rings, serien, e.aufsicht, e.locked ? 'ja' : 'nein', (e.notiz || '').replace(/\r?\n/g, ' '), e.munition || '', e.wertung || '', e.erfassung === 'gesamt' ? 'gesamt' : '', SB.ablaufOf(e)].map(q).join(';'));
       });
       return '﻿' + rows.join('\r\n') + '\r\n';
     },
@@ -81,6 +81,9 @@
         const wt = col(r, 'Wertung');
         if (wt === 'ganz' || wt === 'zehntel') e.wertung = wt; else delete e.wertung;
         if (col(r, 'Erfassung') === 'gesamt') e.erfassung = 'gesamt'; else delete e.erfassung;
+        // Ablaufteil (ab 0.17): nur im Training gültig; ältere CSV-Dateien ohne Spalte bleiben vollständige Programme
+        const ab = col(r, 'Ablauf');
+        if (e.anlass === 'training' && SB.ABLAUF.indexOf(ab) >= 0) e.ablauf = ab; else delete e.ablauf;
         const serien = col(r, 'Serien');
         e.phasen = [];
         if (serien) {

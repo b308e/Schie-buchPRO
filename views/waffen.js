@@ -24,7 +24,7 @@
           h('div', { class: 't1' }, w.name || t('(ohne Name)'), ' ', h('span', { class: 'b' }, w.art)),
           h('div', { class: 't2' }, [w.hersteller, w.kaliber, w.serial ? 'SN ' + w.serial : '', w.gewicht ? SB.fmtNum(w.gewicht) + ' g' : '', w.abzug ? t('Abzug') + ' ' + SB.fmtNum(w.abzug) + ' g' : ''].filter(Boolean).join(' · ')),
           h('div', { class: 'badges', style: { marginTop: '5px' } },
-            h('span', { class: 'b' }, w.erlaubnis === 'wbk' ? t('WBK') : t('erlaubnisfrei')),
+            (() => { const k = SB.wbk.ofWaffe(w); return h('span', { class: 'b' + (k && k.art ? ' ' + k.art : ''), title: k ? SB.wbk.label(k) : '' }, w.erlaubnis === 'frei' ? t('erlaubnisfrei') : k && k.art ? SB.wbk.artName(k.art) : t('WBK')); })(),
             w.ueberkontingent ? h('span', { class: 'b rot' }, t('Überkontingent')) : null,
             w.archiviert ? h('span', { class: 'b' }, t('archiviert')) : null)),
         h('div', { class: 'zahl' }, h('b', { class: 'num' }, SB.fmtNum(c.total, 0)), h('span', null, t('Schuss'))));
@@ -107,6 +107,19 @@
         h('span', { style: { margin: 0, color: 'var(--ink)' } }, t('Anschlagschaft montiert (Pistole mit Anschlagschaft gilt als Langwaffe)'))));
     };
     drawAs();
+    // WBK: Auswahl aus den Karten im Profil (nur bei erlaubnispflichtigen Waffen)
+    const wbkBox = h('div');
+    const drawWbk = () => {
+      if (w.erlaubnis === 'frei') { wbkBox.replaceChildren(); return; }
+      const L = SB.wbk.list();
+      if (!L.length) {
+        wbkBox.replaceChildren(h('div', { class: 'f' }, h('span', null, t('WBK')), h('div', { class: 'hinweis' }, t('Noch keine WBK angelegt.'), ' ', h('a', { href: '#/profil', onclick: () => ui.closeAll() }, t('Im Profil anlegen')))));
+        return;
+      }
+      const opts = [['', t('— keine Zuordnung —')]].concat(L.filter((k) => k.nr).map((k) => [k.nr, SB.wbk.label(k)]));
+      wbkBox.replaceChildren(ui.field(t('WBK'), ui.select(opts, w.wbkNr || '', (v) => set('wbkNr', v)), t('Karten mit Art, Nummer und Behörde verwaltest du im Profil.')));
+    };
+    drawWbk();
     // Favoriten-Disziplin: wird bei neuen Einträgen mit dieser Waffe vorausgewählt
     const favBox = h('div');
     const drawFav = () => {
@@ -129,7 +142,7 @@
       h('div', { class: 'f' }, h('span', null, t('Waffenart')), ui.seg([['KW', t('Kurzwaffe')], ['LW', t('Langwaffe')]], w.art, (v) => { set('art', v); drawLw(); drawAs(); })),
       ui.field(t('Bauart'), ui.select(SB.waffen.bauartArten(), w.bauart || '', (v) => set('bauart', v)), t('Optional. Manche Disziplinen schreiben die Bauart vor (z. B. Steel Challenge: Pistole, Revolver, Selbstlader, Repetierer). Leer lassen, wenn unbekannt – dann gibt es keinen Hinweis.')),
       asBox,
-      ui.field(t('Erlaubnispflicht'), ui.select([['wbk', t('WBK-relevant (erlaubnispflichtig)')], ['frei', t('erlaubnisfrei (z. B. Luftdruck < 7,5 J)')]], w.erlaubnis, (v) => set('erlaubnis', v))),
+      ui.field(t('Erlaubnispflicht'), ui.select([['wbk', t('WBK-relevant (erlaubnispflichtig)')], ['frei', t('erlaubnisfrei (z. B. Luftdruck < 7,5 J)')]], w.erlaubnis, (v) => { set('erlaubnis', v); drawWbk(); })),
       h('div', { class: 'f' }, h('span', null, t('Visierung')), sightChips(),
         h('div', { class: 'hilfe' }, t('Offene Visierung und höchstens eine Optik (Zielfernrohr oder Rotpunkt). Im BDS ist Optik nur in der Freien Klasse erlaubt, im DSB bei Kurzwaffen nicht.'))),
       montBox,
@@ -146,7 +159,7 @@
         ui.field(t('Magazin-/Trommelkapazität (Patronen)'), numIn('magazin')),
         h('div', { class: 'muted', style: { fontSize: '12px' } }, t('Nur für Hinweise zur Disziplin. Leer lassen, wenn unbekannt – dann gibt es keinen Hinweis.')),
         h('div', { class: 'muted', style: { fontSize: '12px' } }, t('Gewicht: Waffe mit Visierung und leerem Magazin. Bei Langwaffen das Zubehör (Zweibein, Handstütze …) getrennt unter „Zubehör“ eintragen.'))),
-      ui.field(t('WBK-Nummer (optional)'), ui.text(w.wbkNr || '', (v) => set('wbkNr', v))),
+      wbkBox,
       h('label', { class: 'f', style: { display: 'flex', gap: '10px', alignItems: 'center' } },
         h('input', { type: 'checkbox', style: { width: '22px', height: '22px', minHeight: 0 }, checked: !!w.ueberkontingent, onchange: (e) => set('ueberkontingent', e.target.checked) }),
         h('span', { style: { margin: 0, color: 'var(--ink)' } }, t('Überkontingentwaffe (§ 14 Abs. 5 WaffG, Wettkampfnachweis)'))),

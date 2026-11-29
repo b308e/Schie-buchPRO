@@ -155,8 +155,11 @@
     ui.main = main;
     const view = SB.views[r];
     if (view) view(main);
+    // Plus-Knopf: im Schießbuch und Waffenschrank immer; auf Wunsch (Menü) in jedem Reiter als „Neuer Eintrag“
     if (r === 'buch' || r === 'waffen') {
       app.appendChild(h('button', { class: 'fab', type: 'button', 'aria-label': r === 'buch' ? t('Neuer Eintrag') : t('Neue Waffe'), onclick: () => (r === 'buch' ? SB.openEntry(null) : SB.openWaffe(null)) }, SB.icon('plus')));
+    } else if (cfg.tab && SB.state.settings.plusUeberall) {
+      app.appendChild(h('button', { class: 'fab', type: 'button', 'aria-label': t('Neuer Eintrag'), onclick: () => SB.openEntry(null) }, SB.icon('plus')));
     }
   };
   ui.refresh = function () {
@@ -194,7 +197,9 @@
         h('div', { class: 'f' }, h('span', null, t('Sprache')),
           ui.seg([['de', 'Deutsch'], ['en', 'English']], SB.lang, (v) => { sh.close(true); ui.setLang(v); })),
         h('div', { class: 'f' }, h('span', null, t('Darstellung')),
-          ui.seg([['auto', t('Automatisch')], ['light', t('Hell')], ['dark', t('Dunkel')]], SB.state.settings.theme, (v) => { SB.state.settings.theme = v; SB.persist(); ui.applyTheme(); }))),
+          ui.seg([['auto', t('Automatisch')], ['light', t('Hell')], ['dark', t('Dunkel')]], SB.state.settings.theme, (v) => { SB.state.settings.theme = v; SB.persist(); ui.applyTheme(); })),
+        h('div', { class: 'f' }, h('span', null, t('Plus-Knopf „Neuer Eintrag“ in jedem Reiter')),
+          ui.seg([[false, t('Aus')], [true, t('Ein')]], !!SB.state.settings.plusUeberall, (v) => { SB.state.settings.plusUeberall = v; SB.persist(); ui.refresh(); }))),
       h('div', { class: 'menu-version', 'data-version': SB.VERSION }, t('Schießbuch · Version {v}', { v: SB.VERSION }))
     );
     sh.body.append(body);

@@ -3,6 +3,21 @@
   'use strict';
   window.SB = window.SB || {};
   SB.VERLAUF = [
+    { v: '0.17', datum: '2026-11-29',
+      de: ['Ø-Farbstufen jetzt auch bei Zehntelwertung, mit denselben Grenzen.',
+        'Doppelte Hinweiszeile im Eintrag zusammengeführt: Angaben mit eigenem Hinweis stehen nicht noch einmal in der Kurzinfo.',
+        'Plus-Knopf „Neuer Eintrag“ auf Wunsch in jedem Reiter (Menü, Standard aus).',
+        'Backup-Erinnerung einstellbar (aus, 7 bis 90 Tage, Standard 30) mit Knopf „Jetzt sichern“.',
+        'Ablaufteil (Präzision, Duell, Eigen) jetzt auch in CSV (neue Spalte „Ablauf“) und im Sync (Feld „ablauf“).',
+        'Mehrere Waffenbesitzkarten im Profil (grün, gelb, rot, Nummer, ausstellende Behörde); jede Waffe wählt ihre WBK aus dieser Liste. Vorhandene WBK-Nummern werden automatisch übernommen.',
+        'Neuer Nachweis „Überlassung“: Waffenüberlassungsschein nach § 12 Abs. 1 Nr. 1 WaffG zum Drucken. Zweck a (Bedürfnis) höchstens 30 Kalendertage, Zweck b (Verwahrung, Beförderung) ohne Höchstfrist mit festem Rückgabedatum; mehrere Waffen, Empfänger wird nicht gespeichert.'],
+      en: ['Average colour grades now also for decimal scoring, with the same limits.',
+        'Duplicate hint line in the entry merged: details that already have their own hint are not repeated in the quick info.',
+        'Plus button “New entry” on every tab if wanted (menu, off by default).',
+        'Backup reminder adjustable (off, 7 to 90 days, default 30) with a “Back up now” button.',
+        'Course part (precision, duel, own) now also in CSV (new column “Ablauf”) and in sync (field “ablauf”).',
+        'Several firearms licences in the profile (green, yellow, red, number, issuing authority); each firearm picks its WBK from this list. Existing WBK numbers are taken over automatically.',
+        'New record “Loan”: printable firearm loan form under § 12 (1) no. 1 WaffG. Purpose a (need) at most 30 calendar days, purpose b (safe keeping, transport) without maximum period but with a fixed return date; several firearms, the recipient is not saved.'] },
     { v: '0.16', datum: '2026-11-28',
       de: ['Versionsnummer wird im Menü und unter Info angezeigt.',
         'Anleitungen für Google Drive und OneDrive in der App, auch offline, mit Links, Einträgen und typischen Fehlermeldungen.',

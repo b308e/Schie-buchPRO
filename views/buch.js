@@ -67,10 +67,11 @@
       ui.select([['', t('Alle Anlässe')], ['wk', t('Nur Wettkämpfe')]].concat(SB.ANLAESSE.map((a) => [a[0], t(a[1])])), f.anlass, (v) => { f.anlass = v; draw(); }));
     filt.querySelectorAll('select').forEach((s) => s.classList.add('inp'));
     const days = SB.state.meta.lastBackup ? (Date.now() - Date.parse(SB.state.meta.lastBackup)) / 864e5 : Infinity;
+    const bTage = +SB.state.settings.backupTage || 0; // 0 = Erinnerung aus
     main.append(
       h('div', { class: 'suche' }, SB.icon('suche'), h('input', { type: 'search', class: 'inp', placeholder: t('Suchen (Disziplin, Waffe, Ort …)'), 'aria-label': t('Suche'), value: f.q, oninput: (e) => { f.q = e.target.value; draw(); } })),
       filt,
-      all.length >= 5 && days > 30 ? h('div', { class: 'hinweis' }, t('Deine Daten liegen nur auf diesem Gerät. Erstelle ab und zu ein Backup.'), ' ', h('a', { href: '#/backup' }, t('Zum Backup'))) : null,
+      all.length >= 5 && bTage > 0 && days > bTage ? h('div', { class: 'hinweis backup-erinnerung' }, t('Deine Daten liegen nur auf diesem Gerät. Erstelle ab und zu ein Backup.'), ' ', h('button', { class: 'btn klein', type: 'button', onclick: () => ui.go('backup') }, t('Jetzt sichern'))) : null,
       box);
     draw();
   };
@@ -285,9 +286,14 @@
       const nodes = [];
       const w = weapon();
       if (d && w && d.art !== 'SG' && d.art !== w.art && w.art && !(d.artAuch && d.artAuch.indexOf(w.art) >= 0)) nodes.push(h('div', { class: 'hinweis warn' }, t('Achtung: Die Disziplin ist für {a} vorgesehen, die gewählte Waffe ist eine {b}.', { a: d.art === 'KW' ? t('Kurzwaffe') : t('Langwaffe'), b: w.art === 'KW' ? t('Kurzwaffe') : t('Langwaffe') })));
-      if (d && w) SB.disc.check(d, w).forEach((x) => nodes.push(h('div', { class: x.info ? 'hinweis' : 'hinweis warn' }, t('Hinweis:') + ' ' + x.msg)));
+      const chk = d && w ? SB.disc.check(d, w) : [];
+      chk.forEach((x) => nodes.push(h('div', { class: x.info ? 'hinweis' : 'hinweis warn' }, t('Hinweis:') + ' ' + x.msg)));
+      // Kurzinfo ohne die Angaben, zu denen schon ein Hinweis steht (keine doppelte Zeile)
+      const QK = { abzug: ['Mindestabzug'], gewicht: ['Max. Gewicht'], visier: ['Visierung'], vergr: ['Visierung'], zubehoer: ['Zweibein', 'Gewehrriemen', 'Magazinkoppler'], komp: ['Kompensator'], griff: ['Griff'], lauf: ['Lauflänge'], bauart: ['Bauart'], mag: ['Magazin / Trommel'], kaliber: ['Kaliber'] };
+      const doppelt = new Set();
+      chk.forEach((x) => (QK[x.k] || []).forEach((l) => doppelt.add(t(l))));
       if (d && d.art === 'SG') nodes.push(h('div', { class: 'hinweis' }, t('Armbrust/Bogen: Training und Fortschritt – keine Schusswaffe, daher keine Waffenprüfung und kein Eintrag in den Waffennachweisen.')));
-      const q = SB.disc.quick(d), qNote = q.filter((x) => x[0] === t('Hinweis')), qRest = q.filter((x) => x[0] !== t('Hinweis'));
+      const q = SB.disc.quick(d), qNote = q.filter((x) => x[0] === t('Hinweis')), qRest = q.filter((x) => x[0] !== t('Hinweis') && !doppelt.has(x[0]));
       if (qRest.length) nodes.push(h('div', { class: 'hinweis' }, qRest.map((x) => x[0] + ': ' + x[1]).join(' · '), h('div', { class: 'muted', style: { fontSize: '12px' } }, t('laut Liste, ohne Gewähr'))));
       qNote.forEach((x) => nodes.push(h('div', { class: 'hinweis' }, x[1])));
       if (d && d.src === 'BDS' && SB.isWettkampf(e.anlass)) nodes.push(h('div', { class: 'hinweis' }, t('Hinweis: Für den WSV-Wettkampfnachweis zählen nur Wettkämpfe nach DSB-Sportordnung oder Liste B.')));
