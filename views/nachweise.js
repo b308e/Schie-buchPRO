@@ -12,6 +12,9 @@
     D: { zweck: 'a', von: '', bis: '', waffen: [], empf: { name: '', strasse: '', ort: '' } },
   });
 
+  // Datum beim Leihschein: erst übernehmen, wenn das Jahr vollständig ist (sonst springt die Eingabe beim Tippen auf das Jahr 0002 …)
+  const datumUeb = (v, fn) => h('input', { type: 'date', value: v || '', min: '1900-01-01', max: '2999-12-31', onblur: (e) => { const x = e.target.value; if (!x || +x.slice(0, 4) >= 1900) { if (x !== (v || '')) fn(x); } }, onchange: (e) => { const x = e.target.value; if (x && +x.slice(0, 4) >= 1900 && document.activeElement !== e.target) fn(x); } });
+  const endeAuto = (von) => { const d = SB.parseDate(von); if (!d) return ''; d.setDate(d.getDate() + SB.UEB_MAX_TAGE); return SB.isoDate(d); };
   const dateIn = (v, fn) => h('input', { type: 'date', value: v || '', onchange: (e) => fn(e.target.value) });
   const check = (label, on, fn) =>
     h('label', { class: 'f', style: { display: 'flex', gap: '10px', alignItems: 'center', margin: '6px 0' } },
@@ -182,13 +185,15 @@
 
     if (S.modus === 'D') {
       const D = S.D;
+      // Start mit heute vorbelegt; Ende bei Zweck a automatisch Start + 30 Tage, bis es von Hand gesetzt wird
+      if (!D.von) { D.von = SB.today(); if (!D.bisManuell) D.bis = D.zweck === 'a' ? endeAuto(D.von) : ''; }
       const tx = (obj, k, ph) => ui.text(obj[k], (v) => { obj[k] = v; }, { placeholder: ph || '', autocomplete: 'off' });
       box.append(
         h('p', { class: 'muted' }, t('Waffenüberlassungsschein für die vorübergehende Überlassung an einen anderen Berechtigten (§ 12 Abs. 1 Nr. 1 WaffG). Überlasser sind immer deine Angaben aus dem Profil.')),
-        ui.field(t('Zweck der Überlassung'), ui.select([['a', t('Für einen vom Bedürfnis umfassten Zweck (Training, Wettkampf, Jagd) – § 12 Abs. 1 Nr. 1 a WaffG')], ['b', t('Zur sicheren Verwahrung oder Beförderung – § 12 Abs. 1 Nr. 1 b WaffG')]], D.zweck, (v) => { D.zweck = v; ui.refresh(); })),
+        ui.field(t('Zweck der Überlassung'), ui.select([['a', t('Für einen vom Bedürfnis umfassten Zweck (Training, Wettkampf, Jagd) – § 12 Abs. 1 Nr. 1 a WaffG')], ['b', t('Zur sicheren Verwahrung oder Beförderung – § 12 Abs. 1 Nr. 1 b WaffG')]], D.zweck, (v) => { D.zweck = v; if (v === 'a' && !D.bisManuell) D.bis = endeAuto(D.von); ui.refresh(); })),
         h('div', { class: 'zwei' },
-          ui.field(t('vom'), dateIn(D.von, (v) => { D.von = v; ui.refresh(); })),
-          ui.field(t('bis zum'), dateIn(D.bis, (v) => { D.bis = v; ui.refresh(); }))),
+          ui.field(t('vom'), datumUeb(D.von, (v) => { D.von = v; if (!D.bisManuell) D.bis = endeAuto(v); ui.refresh(); })),
+          ui.field(t('bis zum'), datumUeb(D.bis, (v) => { D.bis = v; D.bisManuell = !!v && v !== endeAuto(D.von); ui.refresh(); }))),
         h('h3', null, t('Empfänger')),
         ui.field(t('Name, Vorname'), tx(D.empf, 'name')),
         ui.field(t('Straße'), tx(D.empf, 'strasse')),

@@ -21,8 +21,8 @@
       const c = SB.calc.waffeShots(w.id);
       return h('button', { class: 'eintrag', type: 'button', onclick: () => SB.openWaffe(w.id), style: w.archiviert ? { opacity: '.6' } : null },
         h('div', null,
-          h('div', { class: 't1' }, w.name || t('(ohne Name)'), ' ', h('span', { class: 'b' }, w.art)),
-          h('div', { class: 't2' }, [w.hersteller, w.kaliber, w.serial ? 'SN ' + w.serial : '', w.gewicht ? SB.fmtNum(w.gewicht) + ' g' : '', w.abzug ? t('Abzug') + ' ' + SB.fmtNum(w.abzug) + ' g' : ''].filter(Boolean).join(' · ')),
+          h('div', { class: 't1' }, (w.hersteller && w.name && w.name.toLowerCase().indexOf(w.hersteller.toLowerCase()) !== 0 ? w.hersteller + ' ' : '') + (w.name || t('(ohne Name)')), ' ', h('span', { class: 'b' }, w.art)),
+          h('div', { class: 't2' }, [w.kaliber, w.serial ? 'SN ' + w.serial : '', w.gewicht ? SB.fmtNum(w.gewicht) + ' g' : '', w.abzug ? t('Abzug') + ' ' + SB.fmtNum(w.abzug) + ' g' : ''].filter(Boolean).join(' · ')),
           h('div', { class: 'badges', style: { marginTop: '5px' } },
             (() => { const k = SB.wbk.ofWaffe(w); return h('span', { class: 'b' + (k && k.art ? ' ' + k.art : ''), title: k ? SB.wbk.label(k) : '' }, w.erlaubnis === 'frei' ? t('erlaubnisfrei') : k && k.art ? SB.wbk.artName(k.art) : t('WBK')); })(),
             w.ueberkontingent ? h('span', { class: 'b rot' }, t('Überkontingent')) : null,
@@ -96,6 +96,7 @@
     drawZub();
     drawLw();
     // Kurzwaffen: Pistole mit Anschlagschaft (gilt als Langwaffe, z. B. Steel Challenge)
+    let erlSel = null;
     const asBox = h('div');
     const drawAs = () => {
       if (w.art !== 'KW') { asBox.replaceChildren(); return; }
@@ -140,9 +141,9 @@
         ui.field(t('Kaliber'), ui.text(w.kaliber, (v) => set('kaliber', v), { placeholder: '.22 lr / 9 mm Luger' }))),
       ui.field(t('Seriennummer'), ui.text(w.serial, (v) => set('serial', v), { autocapitalize: 'characters' })),
       h('div', { class: 'f' }, h('span', null, t('Waffenart')), ui.seg([['KW', t('Kurzwaffe')], ['LW', t('Langwaffe')]], w.art, (v) => { set('art', v); drawLw(); drawAs(); })),
-      ui.field(t('Bauart'), ui.select(SB.waffen.bauartArten(), w.bauart || '', (v) => set('bauart', v)), t('Optional. Manche Disziplinen schreiben die Bauart vor (z. B. Steel Challenge: Pistole, Revolver, Selbstlader, Repetierer). Leer lassen, wenn unbekannt – dann gibt es keinen Hinweis.')),
+      ui.field(t('Bauart'), ui.select(SB.waffen.bauartArten(), w.bauart || '', (v) => { set('bauart', v); if (v && w.erlaubnis !== 'wbk') { set('erlaubnis', 'wbk'); if (erlSel) erlSel.value = 'wbk'; drawWbk(); } }), t('Optional. Manche Disziplinen schreiben die Bauart vor (z. B. Steel Challenge: Pistole, Revolver, Selbstlader, Repetierer). Leer lassen, wenn unbekannt – dann gibt es keinen Hinweis.')),
       asBox,
-      ui.field(t('Erlaubnispflicht'), ui.select([['wbk', t('WBK-relevant (erlaubnispflichtig)')], ['frei', t('erlaubnisfrei (z. B. Luftdruck < 7,5 J)')]], w.erlaubnis, (v) => { set('erlaubnis', v); drawWbk(); })),
+      ui.field(t('Erlaubnispflicht'), erlSel = ui.select([['wbk', t('WBK-relevant (erlaubnispflichtig)')], ['frei', t('erlaubnisfrei (z. B. Luftdruck < 7,5 J)')]], w.erlaubnis, (v) => { set('erlaubnis', v); drawWbk(); })),
       h('div', { class: 'f' }, h('span', null, t('Visierung')), sightChips(),
         h('div', { class: 'hilfe' }, t('Offene Visierung und höchstens eine Optik (Zielfernrohr oder Rotpunkt). Im BDS ist Optik nur in der Freien Klasse erlaubt, im DSB bei Kurzwaffen nicht.'))),
       montBox,

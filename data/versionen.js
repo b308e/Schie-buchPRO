@@ -3,6 +3,13 @@
   'use strict';
   window.SB = window.SB || {};
   SB.VERLAUF = [
+    { v: '0.17.1', datum: '2026-11-29',
+      de: ['Leihschein: Startdatum ließ sich nicht richtig eingeben (Jahr 0000), jetzt behoben. Start ist mit heute vorbelegt, das Ende bei Zweck a automatisch Start + 30 Tage, bis du es selbst änderst.',
+        'Waffenschrank: Hersteller und Modell stehen gleich groß in der Liste.',
+        'Waffe: Mit der Bauart wird automatisch „WBK-relevant“ gesetzt; „erlaubnisfrei“ bleibt von Hand wählbar.'],
+      en: ['Loan certificate: the start date could not be entered properly (year 0000), now fixed. The start is preset to today; for purpose a the end is set to start + 30 days until you change it.',
+        'Gun safe: manufacturer and model are shown in the same size in the list.',
+        'Firearm: choosing an action type automatically sets “WBK-relevant”; “licence-free” can still be chosen by hand.'] },
     { v: '0.17', datum: '2026-11-29',
       de: ['Ø-Farbstufen jetzt auch bei Zehntelwertung, mit denselben Grenzen.',
         'Doppelte Hinweiszeile im Eintrag zusammengeführt: Angaben mit eigenem Hinweis stehen nicht noch einmal in der Kurzinfo.',
