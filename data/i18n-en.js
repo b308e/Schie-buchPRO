@@ -466,7 +466,6 @@
     "Armbrust/Bogen – keine Schusswaffe": "Crossbow/archery – not a firearm",
     "Abzugsgewicht der Waffe {a} g liegt unter dem Mindestwert {b} g.": "The firearm's trigger weight of {a} g is below the minimum of {b} g.",
     "Waffengewicht {a} g liegt über dem Höchstwert {b} g.": "Firearm weight of {a} g exceeds the maximum of {b} g.",
-    "Lauflänge {a} cm liegt außerhalb der Vorgabe ({r}).": "Barrel length of {a} cm is outside the requirement ({r}).",
     "Die Disziplin verlangt offene Visierung, an der Waffe ist nur Optik/Rotpunkt eingetragen.": "The discipline requires open sights, but only optic/red dot is entered for the firearm.",
     "Die Disziplin verlangt Optik, an der Waffe ist nur offene Visierung/Diopter eingetragen.": "The discipline requires an optic, but only open sights/diopter is entered for the firearm.",
     "Mindestabzug": "Minimum trigger weight",
@@ -524,7 +523,6 @@
     "Technische Daten (optional)": "Technical data (optional)",
     "Gewicht (g)": "Weight (g)",
     "Abzug (g)": "Trigger (g)",
-    "Lauf (cm)": "Barrel (cm)",
     "Nur für Hinweise zur Disziplin. Leer lassen, wenn unbekannt – dann gibt es keinen Hinweis.": "Only used for notes about the discipline. Leave empty if unknown – no note will be shown.",
     "WBK-Nummer (optional)": "Licence number (optional)",
     "Keine Waffenliste gefunden.": "No firearm list found.",
@@ -969,4 +967,41 @@
     "Der Überlassungsschein wird immer auf Deutsch erzeugt.": "The loan form is always produced in German.",
     "Nachbildung des üblichen Behördenvordrucks. Der Empfänger erhält zusätzlich eine Kopie der WBK. Ob die Behörde dieses Formular akzeptiert, bitte im Zweifel vorab klären.": "Replica of the usual authority form. The recipient also receives a copy of the WBK. If in doubt, check beforehand whether the authority accepts this form."
 });
+  // 0.18 Teil 1: Längen in mm/Zoll, Hinweis beim ersten Start, Quartals-Erinnerung, Backup teilen
+  Object.assign(EN, {
+    "Lauflänge {a} liegt außerhalb der Vorgabe ({r}).": "Barrel length of {a} is outside the requirement ({r}).",
+    "Backup teilen …": "Share backup …",
+    "Teilen öffnet die Auswahl deines Geräts (z. B. E-Mail, Signal, WhatsApp, Drive). Geteilt wird nur die verschlüsselte Datei. Ein Chat ist kein verlässliches Archiv – lege das Backup zusätzlich an einem sicheren Ort ab.": "Sharing opens your device's share menu (e.g. email, Signal, WhatsApp, Drive). Only the encrypted file is shared. A chat is not a reliable archive – also keep the backup in a safe place.",
+    "Wichtig: Deine Daten liegen nur in diesem Browser.": "Important: your data is stored in this browser only.",
+    "Cache leeren, die App deinstallieren oder das Gerät wechseln löscht sie. Sichere deshalb regelmäßig ein Backup (Menü › Backup & Austausch).": "Clearing the cache, uninstalling the app or switching devices deletes it. So make a backup regularly (Menu › Backup & exchange).",
+    "Verstanden": "Got it",
+    "Im laufenden Quartal fehlt noch ein Schießtermin mit einer {a} (Besitznachweis). Das Quartal endet am {d}.": "This quarter still lacks a shooting session with a {a} (proof of possession). The quarter ends on {d}.",
+    "Lauf": "Barrel",
+    "Visierlänge": "Sight radius",
+    "Abstand Kimme–Korn, nur Kurzwaffe.": "Distance rear sight to front sight, handguns only.",
+    "Längen in": "Lengths in",
+    "mm (metrisch)": "mm (metric)",
+    "Zoll": "inches",
+    // 0.18 Teil 2
+    "Visierlänge {a} liegt unter dem Mindestwert {b}.": "Sight radius {a} is below the minimum {b}.",
+    "Lauflänge Pistole": "Barrel length pistol",
+    "Lauflänge Revolver": "Barrel length revolver",
+    "mindestens {b}": "at least {b}",
+    // 0.19
+    "Gesamt je Phase": "Total per stage",
+    "Ein Gesamtwert": "One overall total",
+    "Ein Wert für das ganze Programm. Zählt für den Gesamt-Ø und die Bestleistung, nicht für den Ø Präzision oder Duell.": "One value for the whole programme. Counts for the overall average and the personal best, not for the precision or duel average.",
+    "{n} Schuss je Serie": "{n} shots per series",
+    "Die eingetragenen Werte werden zu einem Gesamtwert zusammengefasst. Fortfahren?": "The entered values will be combined into one total. Continue?",
+    "Der Gesamtwert wird gelöscht, du trägst danach je Phase ein. Fortfahren?": "The total will be deleted; you then enter per stage. Continue?",
+    "Sachkundenachweis im Backup mitsichern": "Include certificate of competence in the backup",
+    "Deine Entscheidung: Der Nachweis enthält persönliche Daten. Mitsichern nur, wenn das Backup sicher liegt – am besten verschlüsselt.": "Your decision: the certificate contains personal data. Only include it if the backup is stored safely – ideally encrypted.",
+    "Was zeigt der Trend?": "What does the trend show?",
+    "Die dünne Linie zeigt jeden Termin einzeln, sie schwankt von Tag zu Tag. Die dicke Linie ist der Trend: ein gleitender Durchschnitt, der diese Schwankungen glättet und zeigt, ob du dich langfristig verbesserst.": "The thin line shows each session on its own and varies from day to day. The thick line is the trend: a moving average that smooths these variations and shows whether you improve in the long run.",
+    "Das Fenster ist die Menge, über die gemittelt wird:": "The window is the amount that is averaged:",
+    "Basis Termine: immer die letzten 3 Termine.": "Basis sessions: always the last 3 sessions.",
+    "Basis Schüsse: die letzten n Schüsse. n wächst automatisch mit deiner Gesamtzahl – unter 240 Schuss etwa ein Drittel davon (mindestens 20), ab 240 Schuss 100, ab 600 Schuss 200, ab 1200 Schuss 300. So zappelt die Linie anfangs nicht und wird später nicht zu träge.": "Basis shots: the last n shots. n grows automatically with your total – below 240 shots about a third of it (at least 20), from 240 shots 100, from 600 shots 200, from 1200 shots 300. This keeps the line from jumping at first and from becoming too sluggish later.",
+    "Aktuell: Ø der letzten {w} Schuss.": "Currently: average of the last {w} shots.",
+    "Basis und Wertung wählst du mit langem Druck auf das Diagramm.": "Choose basis and scoring by long-pressing the chart."
+  });
 })();

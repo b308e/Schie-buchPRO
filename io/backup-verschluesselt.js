@@ -60,6 +60,7 @@
 
     // Sichern + sofortige Gegenprobe: die erzeugte Datei muss sich mit dem Passwort wieder öffnen lassen
     async create(pw, opt) {
+      await SB.backup.vorbereiten();
       const plain = SB.backup.toJSON(opt);
       const file = await C.encrypt(plain, pw);
       const back = await C.decrypt(file, pw);
@@ -95,8 +96,9 @@
           h('div', { class: 'btnzeile voll' },
             shareable ? h('button', { class: 'btn', type: 'button', onclick: async () => {
               try { await navigator.share({ files: [new File([blob], name, { type: 'application/json' })], title: 'Schießbuch-Backup' }); done(); ui.toast(t('Backup geteilt.')); } catch (e) { if (e && e.name !== 'AbortError') ui.toast(t('Teilen nicht möglich.'), true); }
-            } }, t('Teilen …')) : null,
+            } }, t('Backup teilen …')) : null,
             h('button', { class: shareable ? 'btn sek' : 'btn', type: 'button', onclick: () => { SB.download(name, blob); done(); ui.toast(t('Backup gespeichert.')); } }, t('Als Datei speichern'))),
+          shareable ? h('div', { class: 'hilfe' }, t('Teilen öffnet die Auswahl deines Geräts (z. B. E-Mail, Signal, WhatsApp, Drive). Geteilt wird nur die verschlüsselte Datei. Ein Chat ist kein verlässliches Archiv – lege das Backup zusätzlich an einem sicheren Ort ab.')) : null,
           h('div', { class: 'hinweis' }, t('Das Passwort wird nirgends gespeichert. Wer es vergisst, kann das Backup nicht mehr öffnen.')));
         pw1.value = ''; pw2.value = '';
       } catch (e) {

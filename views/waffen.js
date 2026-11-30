@@ -39,6 +39,15 @@
     const c = orig ? SB.calc.waffeShots(w.id) : null;
     if (!Array.isArray(w.visierungen) || !w.visierungen.length) w.visierungen = SB.waffen.sights(w).slice();
     const numIn = (k, dec) => h('input', { type: 'number', min: '0', step: dec ? '0.1' : '1', inputmode: dec ? 'decimal' : 'numeric', value: w[k] == null ? '' : w[k], oninput: (e) => { const v = parseFloat(String(e.target.value).replace(',', '.')); w[k] = isFinite(v) && v > 0 ? v : null; } });
+    // Lauf- und Visierlänge: Eingabe in mm oder Zoll, gespeichert in cm (wie die Katalogwerte)
+    const lenBox = { lauf: h('div'), visierLaenge: h('div') };
+    const drawLen = () => Object.keys(lenBox).forEach((k) => {
+      const z = w.laengeEinheit === 'zoll';
+      const v = SB.laenge.anzeige(w[k], w.laengeEinheit);
+      lenBox[k].replaceChildren(h('input', { type: 'number', min: '0', step: z ? '0.01' : '0.1', inputmode: 'decimal', placeholder: z ? '″' : 'mm', 'aria-label': k, value: v == null ? '' : v,
+        oninput: (e) => { w[k] = SB.laenge.ausEingabe(parseFloat(String(e.target.value).replace(',', '.')), w.laengeEinheit); } }));
+    });
+    drawLen();
     const montBox = h('div');
     const drawMont = () => {
       if (w.visierungen.length < 2) { w.montiert = ''; montBox.replaceChildren(); return; }
@@ -156,7 +165,10 @@
         h('div', { class: 'drei' },
           ui.field(t('Gewicht (g)'), numIn('gewicht')),
           ui.field(t('Abzug (g)'), numIn('abzug')),
-          ui.field(t('Lauf (cm)'), numIn('lauf', true))),
+          ui.field(t('Lauf'), lenBox.lauf)),
+        h('div', { class: 'zwei' },
+          ui.field(t('Visierlänge'), lenBox.visierLaenge, t('Abstand Kimme–Korn, nur Kurzwaffe.')),
+          h('div', { class: 'f' }, h('span', null, t('Längen in')), ui.seg([['mm', t('mm (metrisch)')], ['zoll', t('Zoll')]], w.laengeEinheit === 'zoll' ? 'zoll' : 'mm', (v) => { set('laengeEinheit', v); drawLen(); }))),
         ui.field(t('Magazin-/Trommelkapazität (Patronen)'), numIn('magazin')),
         h('div', { class: 'muted', style: { fontSize: '12px' } }, t('Nur für Hinweise zur Disziplin. Leer lassen, wenn unbekannt – dann gibt es keinen Hinweis.')),
         h('div', { class: 'muted', style: { fontSize: '12px' } }, t('Gewicht: Waffe mit Visierung und leerem Magazin. Bei Langwaffen das Zubehör (Zweibein, Handstütze …) getrennt unter „Zubehör“ eintragen.'))),

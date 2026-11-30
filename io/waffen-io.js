@@ -3,7 +3,7 @@
   'use strict';
   const SB = window.SB, ui = SB.ui, h = SB.h, t = SB.t;
 
-  const HEAD = ['Name', 'Hersteller', 'Kaliber', 'Seriennummer', 'Art', 'Erlaubnis', 'Visierungen', 'Montiert', 'Haltepunkt', 'Gewicht_g', 'Abzug_g', 'Lauf_cm', 'WBK-Nr', 'Überkontingent', 'Startstand', 'Notiz', 'Kompensator', 'Griff', 'Vergroesserung_min', 'Vergroesserung_max', 'Magnifier', 'Zubehoer', 'Bauart', 'Magazin'];
+  const HEAD = ['Name', 'Hersteller', 'Kaliber', 'Seriennummer', 'Art', 'Erlaubnis', 'Visierungen', 'Montiert', 'Haltepunkt', 'Gewicht_g', 'Abzug_g', 'Lauf_cm', 'WBK-Nr', 'Überkontingent', 'Startstand', 'Notiz', 'Kompensator', 'Griff', 'Vergroesserung_min', 'Vergroesserung_max', 'Magnifier', 'Zubehoer', 'Bauart', 'Magazin', 'Visier_cm', 'Laengeneinheit', 'Favorit_Disziplin'];
   const q = (v) => { const s = v == null ? '' : String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const ALIAS = {
     name: ['name', 'modell', 'bezeichnung', 'waffe'], hersteller: ['hersteller', 'marke'], kaliber: ['kaliber', 'kal.', 'kal'],
@@ -14,7 +14,8 @@
     kompensator: ['kompensator', 'mündungsbremse', 'muendungsbremse'], griff: ['griff'],
     vergrMin: ['vergroesserung_min', 'vergrößerung_min', 'vergrmin'], vergrMax: ['vergroesserung_max', 'vergrößerung_max', 'vergrmax'],
     magnifier: ['magnifier', 'vergrößerungsmodul', 'vergroesserungsmodul'], zubehoer: ['zubehoer', 'zubehör'],
-    bauart: ['bauart', 'waffensystem'], magazin: ['magazin', 'magazinkapazitaet', 'magazinkapazität', 'trommel'],
+    bauart: ['bauart', 'waffensystem'], visierLaenge: ['visier_cm', 'visierlaenge', 'visierlänge'], laengeEinheit: ['laengeneinheit', 'längeneinheit', 'einheit'], magazin: ['magazin', 'magazinkapazitaet', 'magazinkapazität', 'trommel'],
+    favDisz: ['favorit_disziplin', 'favorit', 'favdisz', 'lieblingsdisziplin'],
   };
   // Zubehör in der CSV: typ:gewicht:ja|nein, mehrere mit | getrennt (z. B. zweibein:350:ja|riemen::nein); Typ = zweibein, schaftsporn, riemen, handstuetze, koppler, anschlagschaft, flimmer, sonst
   const ZTYP = { anschlagschaft: 'anschlagschaft', schulterstuetze: 'anschlagschaft', zweibein: 'zweibein', bipod: 'zweibein', schaftsporn: 'schaftsporn', monopod: 'schaftsporn', riemen: 'riemen', gewehrriemen: 'riemen', handstuetze: 'handstuetze', 'handstütze': 'handstuetze', koppler: 'koppler', magazinkoppler: 'koppler', flimmer: 'flimmer', flimmerband: 'flimmer', sonst: 'sonst', sonstiges: 'sonst' };
@@ -34,6 +35,18 @@
   const num = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
   const yes = (v) => /^(ja|1|true|x|yes|wahr)$/i.test(String(v == null ? '' : v).trim());
 
+  // Favoriten-Disziplin: in der Datei als „Verband Kennziffer“ (z. B. „BDS 1101“, „DSB 2.40“); zugeordnet über den geladenen Katalog,
+  // sonst über die Kennung (bds-1101), damit sie greift, sobald der Katalogteil geladen ist
+  const favText = (w) => { const d = w.favDisz ? SB.disc.get(w.favDisz) : null; return d ? d.src + ' ' + d.nr : (w.favDisz || ''); };
+  function favAus(v) {
+    const x = String(v == null ? '' : v).trim();
+    if (!x) return '';
+    if (SB.disc.get(x)) return x;
+    const d = SB.disc.list().find((y) => (y.src + ' ' + y.nr).toLowerCase() === x.toLowerCase());
+    if (d) return d.id;
+    const m = /^([A-Za-z]+)[\s-]+([\d.]+)$/.exec(x);
+    return m ? m[1].toLowerCase() + '-' + m[2] : '';
+  }
   function normalize(o) {
     const w = SB.waffen.blank();
     const g = (k) => { for (const a of ALIAS[k]) { for (const key in o) if (key.trim().toLowerCase() === a) { const v = o[key]; if (v !== undefined && v !== null && v !== '') return v; } } return ''; };
@@ -58,6 +71,9 @@
     const ba = String(g('bauart')).trim().toLowerCase();
     w.bauart = /^(pistole|revolver|revolver-sa|selbstlader|repetierer|einzellader|sonst)$/.test(ba) ? ba : /single/.test(ba) ? 'revolver-sa' : /revolver/.test(ba) ? 'revolver' : /pistole/.test(ba) ? 'pistole' : /selbstlad|halbauto/.test(ba) ? 'selbstlader' : /repetier|unterhebel|vorderschaft/.test(ba) ? 'repetierer' : /einzel|kipp/.test(ba) ? 'einzellader' : '';
     w.magazin = num(g('magazin'));
+    w.visierLaenge = num(g('visierLaenge'));
+    w.laengeEinheit = /^(zoll|inch|in|")$/i.test(String(g('laengeEinheit')).trim()) ? 'zoll' : 'mm';
+    w.favDisz = favAus(g('favDisz'));
     w.wbkNr = String(g('wbkNr')).trim();
     w.ueberkontingent = yes(g('ueberkontingent'));
     w.startZaehler = Math.max(0, parseInt(g('startZaehler'), 10) || 0);
@@ -72,7 +88,7 @@
   SB.waffenIO = {
     toCSV() {
       const rows = [HEAD.join(';')];
-      SB.waffen.list(true).forEach((w) => rows.push([w.name, w.hersteller, w.kaliber, w.serial, w.art, w.erlaubnis === 'frei' ? 'frei' : 'wbk', SB.waffen.sights(w).join(','), w.montiert || '', w.haltepunkt, w.gewicht, w.abzug, w.lauf, w.wbkNr, w.ueberkontingent ? 'ja' : 'nein', w.startZaehler || 0, (w.notiz || '').replace(/\r?\n/g, ' '), w.kompensator || '', w.griff || '', w.vergrMin, w.vergrMax, w.magnifier, zubText(w), w.bauart || '', w.magazin].map(q).join(';')));
+      SB.waffen.list(true).forEach((w) => rows.push([w.name, w.hersteller, w.kaliber, w.serial, w.art, w.erlaubnis === 'frei' ? 'frei' : 'wbk', SB.waffen.sights(w).join(','), w.montiert || '', w.haltepunkt, w.gewicht, w.abzug, w.lauf, w.wbkNr, w.ueberkontingent ? 'ja' : 'nein', w.startZaehler || 0, (w.notiz || '').replace(/\r?\n/g, ' '), w.kompensator || '', w.griff || '', w.vergrMin, w.vergrMax, w.magnifier, zubText(w), w.bauart || '', w.magazin, w.visierLaenge, w.laengeEinheit === 'zoll' ? 'zoll' : 'mm', favText(w)].map(q).join(';')));
       return '﻿' + rows.join('\r\n') + '\r\n';
     },
     toJSON() { return JSON.stringify({ format: 'schiessbuch-waffen', version: 1, erzeugt: SB.nowIso(), waffen: SB.waffen.list(true) }, null, 1); },
@@ -109,7 +125,7 @@
         if (!it.ex) { SB.waffen.upsert(it.w); n++; }
         else if (update) {
           const m = Object.assign({}, it.ex);
-          ['hersteller', 'kaliber', 'art', 'erlaubnis', 'visierungen', 'visierung', 'montiert', 'haltepunkt', 'gewicht', 'abzug', 'lauf', 'wbkNr', 'notiz', 'kompensator', 'griff', 'vergrMin', 'vergrMax', 'magnifier', 'zubehoer', 'bauart', 'magazin'].forEach((k) => { const v = it.w[k]; if (v !== null && v !== '' && !(Array.isArray(v) && !v.length)) m[k] = v; });
+          ['hersteller', 'kaliber', 'art', 'erlaubnis', 'visierungen', 'visierung', 'montiert', 'haltepunkt', 'gewicht', 'abzug', 'lauf', 'wbkNr', 'notiz', 'kompensator', 'griff', 'vergrMin', 'vergrMax', 'magnifier', 'zubehoer', 'bauart', 'magazin', 'visierLaenge', 'laengeEinheit', 'favDisz'].forEach((k) => { const v = it.w[k]; if (v !== null && v !== '' && !(Array.isArray(v) && !v.length)) m[k] = v; });
           SB.waffen.upsert(m); u++;
         }
       });

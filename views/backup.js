@@ -10,6 +10,7 @@
     const fotoN = SB.state.eintraege.reduce((s, e) => s + (e.fotos ? e.fotos.length : 0), 0);
     let withFotos = true;
     const last = SB.state.meta.lastBackup;
+    SB.backup.vorbereiten();
 
     main.append(
       h('h3', null, t('Speicher')),
@@ -23,6 +24,10 @@
       h('label', { class: 'f', style: { display: 'flex', gap: '10px', alignItems: 'center' } },
         h('input', { type: 'checkbox', style: { width: '22px', height: '22px', minHeight: 0 }, checked: true, onchange: (e) => { withFotos = e.target.checked; } }),
         h('span', { style: { margin: 0, color: 'var(--ink)' } }, t('Trefferbilder im Backup mitsichern'))),
+      SB.state.profile.sachkunde ? h('label', { class: 'f', style: { display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '2px' } },
+        h('input', { type: 'checkbox', 'aria-label': t('Sachkundenachweis im Backup mitsichern'), style: { width: '22px', height: '22px', minHeight: 0 }, checked: !!SB.state.settings.backupSachkunde, onchange: (e) => { SB.state.settings.backupSachkunde = e.target.checked; SB.persist(); SB.backup.vorbereiten(); } }),
+        h('span', { style: { margin: 0, color: 'var(--ink)' } }, t('Sachkundenachweis im Backup mitsichern'))) : null,
+      SB.state.profile.sachkunde ? h('div', { class: 'hilfe muted', style: { fontSize: '13px', marginTop: 0 } }, t('Deine Entscheidung: Der Nachweis enthält persönliche Daten. Mitsichern nur, wenn das Backup sicher liegt – am besten verschlüsselt.')) : null,
       h('div', { class: 'btnzeile voll' }, ...SB.io.exporters().map((x) =>
         h('button', { class: 'btn' + (x.sek ? ' sek' : ''), type: 'button', onclick: () => x.run({ fotos: withFotos }) }, x.icon ? SB.icon(x.icon) : null, x.label()))),
       h('div', { class: 'hilfe muted', style: { fontSize: '13px' } }, t('CSV öffnet sich in Excel/Numbers (Trennzeichen Semikolon, UTF-8). Das JSON-Backup enthält alles inkl. Unterschriften und Prüfsummen.')),

@@ -14,6 +14,8 @@
         theme: 'auto',
         defaultOrt: '',
         erfassung: 'serien',
+        serienLaenge: {},
+        backupSachkunde: false,
         statDisz: '',
         trend: 'termin',
         trendTeil: 'gesamt',
@@ -96,7 +98,7 @@
   SB.waffen = {
     list: (withArchived) => SB.state.waffen.filter((w) => withArchived || !w.archiviert),
     get: (id) => SB.state.waffen.find((w) => w.id === id) || null,
-    blank: () => ({ id: SB.uid(), name: '', favDisz: '', hersteller: '', kaliber: '', serial: '', art: 'KW', erlaubnis: 'wbk', visierung: 'offen', visierungen: ['offen'], montiert: '', kompensator: '', griff: '', haltepunkt: 'fleck', gewicht: null, abzug: null, lauf: null, bauart: '', magazin: null, vergrMin: null, vergrMax: null, magnifier: null, zubehoer: [], wbkNr: '', notiz: '', ueberkontingent: false, startZaehler: 0, archiviert: false }),
+    blank: () => ({ id: SB.uid(), name: '', favDisz: '', hersteller: '', kaliber: '', serial: '', art: 'KW', erlaubnis: 'wbk', visierung: 'offen', visierungen: ['offen'], montiert: '', kompensator: '', griff: '', haltepunkt: 'fleck', gewicht: null, abzug: null, lauf: null, visierLaenge: null, laengeEinheit: 'mm', bauart: '', magazin: null, vergrMin: null, vergrMax: null, magnifier: null, zubehoer: [], wbkNr: '', notiz: '', ueberkontingent: false, startZaehler: 0, archiviert: false }),
     label: (w) => (w ? (w.name || '?') + (w.kaliber ? ' · ' + w.kaliber : '') : '—'),
     upsert(w) {
       const i = SB.state.waffen.findIndex((x) => x.id === w.id);
@@ -196,10 +198,12 @@
     if (i >= 0) c[i] = d; else c.push(d);
     SB.save();
   };
+  // Lauflängen-Vorgabe passend zur Waffe: bei gemischten Disziplinen gilt laufRevolver für Revolver
+  dz.laufVorgabe = (d, w) => (d.laufRevolver && w && /^revolver/.test(w.bauart || '') ? d.laufRevolver : d.lauf) || null;
   dz.saveOverride = function (d) {
     const base = dz.baseGet(d.id) || {};
     const diff = {};
-    ['nr', 'nr2', 'titel', 'waffe', 'art', 'wbk', 'einheit', 'schuss', 'phasen', 'abzug', 'maxGew', 'minImpuls', 'visier', 'lauf', 'wertungStd'].forEach((k) => {
+    ['nr', 'nr2', 'titel', 'waffe', 'art', 'wbk', 'einheit', 'schuss', 'phasen', 'abzug', 'maxGew', 'minImpuls', 'visier', 'lauf', 'laufRevolver', 'visierLaenge', 'wertungStd'].forEach((k) => {
       if (JSON.stringify(d[k]) !== JSON.stringify(base[k])) diff[k] = d[k];
     });
     if (Object.keys(diff).length) SB.state.disz.over[d.id] = diff; else delete SB.state.disz.over[d.id];
@@ -362,6 +366,10 @@
       return Object.assign(out, { klasse: 'gk', min: bis ? null : v, max: bis ? v : null, ueber: !bis, mehrere: true, text: (bis ? t('bis {k}', { k: m[2].trim() }) : t('über {k}', { k: m[2].trim() })) });
     }
     if (/standardkaliber|magnum|kurzwaffenpatrone|\(alle\)/.test(w)) return Object.assign(out, { klasse: 'gk', mehrere: true });
+    // Großkaliber ohne genaue Angabe (z. B. „Fallscheiben 25 m (GK-Pistole)“, „Big Bore“), Kleinkaliber („Small Bore“)
+    const tt = kalText(d.titel);
+    if (/\bgk\b|gk-|big bore/.test(tt + ' ' + w)) return Object.assign(out, { klasse: 'gk', mehrere: true });
+    if (/small bore|kk-/.test(tt + ' ' + w)) return Object.assign(out, { klasse: 'kk', mm: 5.6 });
     const mm = /\.\d{2,3}/.test(w) ? kalMm(w) : null;
     if (mm) return Object.assign(out, { klasse: 'gk', mm });
     return out;
@@ -386,11 +394,35 @@
   // Kaliber einer Waffe (bei Wechselsystemen mehrere, z. B. „9 mm Luger / .22 lr“)
   SB.waffen.kaliberListe = (w) => (w && w.kaliber ? String(w.kaliber).split(/\s*(?:\/|;|\+|\bund\b|\boder\b)\s*/).map((x) => x.trim()).filter(Boolean) : []);
   // Disziplinen, die zur Waffe passen (Waffenart und Kaliber). Ohne Waffe: alle. Reihenfolge wie im Katalog.
+  // Bauart-Vorgabe einer Disziplin: aus dem Katalog (Feld bauart) oder aus dem Listentext abgeleitet. null = keine Vorgabe erkennbar.
+  const VL = /perkussion|steinschloss|radschloss|lunte|vorderlader|\bvl-/;
+  dz.vorderlader = (d) => !!d && VL.test(kalText((d.waffe || '') + ' ' + (d.titel || ''))) && !/patronen/.test(kalText(d.waffe));
+  dz.bauartVorgabe = function (d) {
+    if (!d || d.art === 'SG') return null;
+    if (Array.isArray(d.bauart) && d.bauart.length) return d.bauart;
+    if (dz.vorderlader(d)) return d.art === 'KW' && /revolver/.test(kalText(d.waffe + ' ' + d.titel)) ? ['revolver-sa', 'sonst'] : ['einzellader', 'revolver-sa', 'sonst'];
+    if (d.art !== 'KW') return null;
+    const x = kalText(d.waffe + ' ' + d.titel);
+    if (/anschlagschaft/.test(x)) return ['pistole-as'];
+    const rev = /revolver/.test(x), pis = /pistol/.test(x);
+    if (rev && pis) return null;
+    if (rev) return /double action/.test(x) ? ['revolver'] : /single action|18[789]0er/.test(x) ? ['revolver-sa'] : ['revolver', 'revolver-sa'];
+    if (pis) return /halbautomat/.test(x) ? ['pistole', 'pistole-as'] : ['pistole', 'pistole-as', 'einzellader', 'sonst'];
+    return null;
+  };
   dz.fuerWaffe = function (w) {
     return dz.list().filter((d) => {
       if (!w) return true;
       if (d.art === 'SG') return false;
-      if (w.art && d.art !== w.art && !(d.artAuch && d.artAuch.indexOf(w.art) >= 0)) return false;
+      const as = SB.waffen.zubHat(w, 'anschlagschaft');
+      if (w.art && d.art !== w.art) {
+        if (!(d.artAuch && d.artAuch.indexOf(w.art) >= 0)) return false;
+        if (w.art === 'KW' && !as) return false; // Kurzwaffe in einer Langwaffen-Disziplin nur mit Anschlagschaft
+      }
+      const bv = dz.bauartVorgabe(d), wb = SB.waffen.bauartEff(w);
+      if (bv && bv.length === 1 && bv[0] === 'pistole-as' && !as) return false;
+      if (bv && wb && bv.indexOf(wb) < 0 && !(wb === 'pistole-as' && bv.indexOf('pistole') >= 0)) return false;
+      if (dz.vorderlader(d) && w.kaliber && /kk|luft/.test(dz.kalNorm(w.kaliber).klasse)) return false;
       return dz.kalPasst(d, w) > 0;
     });
   };
@@ -408,9 +440,14 @@
         ? t('Waffengewicht {a} g plus montiertes Zubehör {z} g = {s} g liegt über dem Höchstwert {b} g.', { a: nf(w.gewicht), z: nf(zubG), s: nf(+w.gewicht + zubG), b: nf(d.maxGew) })
         : t('Waffengewicht {a} g liegt über dem Höchstwert {b} g.', { a: nf(w.gewicht), b: nf(d.maxGew) }) });
     }
-    if (d.lauf && w.lauf) {
+    const lv = dz.laufVorgabe(d, w);
+    if (lv && w.lauf) {
       const l = +w.lauf;
-      if ((d.lauf.min && l < d.lauf.min) || (d.lauf.max && l > d.lauf.max)) out.push({ k: 'lauf', msg: t('Lauflänge {a} cm liegt außerhalb der Vorgabe ({r}).', { a: SB.fmtNum(l), r: (d.lauf.min ? 'min. ' + SB.fmtNum(d.lauf.min) : '') + (d.lauf.min && d.lauf.max ? ' ' : '') + (d.lauf.max ? 'max. ' + SB.fmtNum(d.lauf.max) : '') + ' cm' }) });
+      if ((lv.min && l < lv.min - 0.005) || (lv.max && l > lv.max + 0.005)) out.push({ k: 'lauf', msg: t('Lauflänge {a} liegt außerhalb der Vorgabe ({r}).', { a: SB.laenge.fmt(l, w.laengeEinheit), r: SB.laenge.bereich(lv, w.laengeEinheit) }) });
+    }
+    // Mindestvisierlänge (BDS K 2.03): nur für Pistolen mit offener Visierung, nicht für Revolver
+    if (d.visierLaenge && d.visierLaenge.min && w.visierLaenge && !/^revolver/.test(w.bauart || '') && +w.visierLaenge < d.visierLaenge.min - 0.005) {
+      out.push({ k: 'visierLaenge', msg: t('Visierlänge {a} liegt unter dem Mindestwert {b}.', { a: SB.laenge.fmt(+w.visierLaenge, w.laengeEinheit), b: SB.laenge.fmt(d.visierLaenge.min, w.laengeEinheit) }) });
     }
     // Bauart (Pistole, Revolver, Selbstlader, Repetierer …)
     if (d.bauart && d.bauart.length) {
@@ -512,7 +549,9 @@
     if (d.komp) out.push([t('Kompensator'), d.komp === 'ja' ? t('erlaubt') : t('nicht erlaubt')]);
     if (d.griff) out.push([t('Griff'), { standard: t('beidseitig gleich, mit der schwachen Hand sicher haltbar'), einseitig: t('auch einseitig geformt (z. B. Daumenauflage), kein Formgriff'), frei: t('beliebig, auch Formgriff') }[d.griff]]);
     if (d.keinBed) out.push([t('Bedürfnis'), t('keine Bescheinigung')]);
-    if (d.lauf) out.push([t('Lauflänge'), (d.lauf.min ? 'min. ' + SB.fmtNum(d.lauf.min) : '') + (d.lauf.min && d.lauf.max ? ' ' : '') + (d.lauf.max ? 'max. ' + SB.fmtNum(d.lauf.max) : '') + ' cm']);
+    if (d.lauf) out.push([d.laufRevolver ? t('Lauflänge Pistole') : t('Lauflänge'), SB.laenge.bereich(d.lauf)]);
+    if (d.laufRevolver) out.push([t('Lauflänge Revolver'), SB.laenge.bereich(d.laufRevolver)]);
+    if (d.visierLaenge && d.visierLaenge.min) out.push([t('Visierlänge'), t('mindestens {b}', { b: SB.laenge.fmt(d.visierLaenge.min) })]);
     if (d.bauart && d.bauart.length) out.push([t('Bauart'), d.bauart.map(SB.waffen.bauartName).join(' ' + t('oder') + ' ')]);
     if (d.mag) out.push([t('Magazin / Trommel'), magText(d.mag) + ' ' + t('Patronen')]);
     if (d.kal === 'rf') out.push([t('Kaliber'), t('.22 lr / 5,6 mm, Energie 120 bis 200 J (Anhang SC B)')]);
@@ -680,6 +719,20 @@
   // ---- Ablaufteile (nur im Training): Präzision, Duell/Zeitserie oder eigener Ablauf ----
   // Ohne Feld „ablauf“ ist ein Eintrag ein vollständiges Programm. Wettkämpfe sind immer vollständig.
   SB.ABLAUF = ['praezision', 'duell', 'eigen'];
+  // Längen: gespeichert wie im Katalog in cm, angezeigt in mm oder Zoll (2 Nachkommastellen)
+  SB.laenge = {
+    ZOLL: 2.54,
+    anzeige: (cm, einheit) => (cm == null || cm === '' ? null : einheit === 'zoll' ? Math.round((+cm / 2.54) * 100) / 100 : Math.round(+cm * 100) / 10),
+    ausEingabe: (v, einheit) => (v == null || !isFinite(v) || v <= 0 ? null : einheit === 'zoll' ? Math.round(v * 2.54 * 1000) / 1000 : Math.round(v * 100) / 1000),
+    fmt(cm, einheit) {
+      const mm = SB.fmtNum(Math.round(+cm * 100) / 10) + ' mm';
+      return einheit === 'zoll' ? SB.fmtNum(Math.round((+cm / 2.54) * 100) / 100, 2) + '″ (' + mm + ')' : mm;
+    },
+    bereich(r, einheit) {
+      const f = (x) => (einheit === 'zoll' ? SB.laenge.fmt(x, 'zoll') : SB.fmtNum(Math.round(x * 100) / 10) + ' mm');
+      return [r.min ? 'min. ' + f(r.min) : '', r.max ? 'max. ' + f(r.max) : ''].filter(Boolean).join(' ');
+    },
+  };
   SB.ablaufOf = (e) => (e && e.anlass === 'training' && SB.ABLAUF.indexOf(e.ablauf) >= 0 ? e.ablauf : '');
   const RX_PRAEZ = /pr[äa]e?zision|precision/i;
   const RX_DUELL = /duell|duel|zeit|intervall|schnell|rapid|20 sek/i;

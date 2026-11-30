@@ -10,7 +10,29 @@
       data.settings.sync.token = '';
       if (data.meta) delete data.meta.synced;
       if (!opt.fotos) data.eintraege.forEach((e) => { e.fotos = []; });
+      // Sachkundenachweis (Datei im Gerätespeicher) nur auf Wunsch des Nutzers mitsichern
+      delete data._docs;
+      if (SB.state.settings.backupSachkunde && SB.backup._sk && data.profile && data.profile.sachkunde) data._docs = { sachkunde: SB.backup._sk };
       return JSON.stringify({ format: 'schiessbuch-backup', version: 1, app: 'Schießbuch PWA ' + SB.VERSION, exportedAt: SB.nowIso(), data }, null, 1);
+    },
+    // Lädt den Sachkundenachweis als Data-URL vor (toJSON arbeitet synchron)
+    async vorbereiten() {
+      SB.backup._sk = null;
+      if (!SB.state.settings.backupSachkunde || !SB.state.profile.sachkunde || !SB.docs) return;
+      try {
+        const b = await SB.docs.get('sachkunde');
+        if (b) SB.backup._sk = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+      } catch (e) { SB.backup._sk = null; }
+    },
+    // Sachkundenachweis aus dem Backup zurückschreiben
+    async docsEinspielen(docs, meta) {
+      if (!docs || !docs.sachkunde || !meta || !SB.docs) return false;
+      try {
+        const blob = await (await fetch(docs.sachkunde)).blob();
+        await SB.docs.put('sachkunde', blob);
+        SB.state.profile.sachkunde = meta; SB.persist();
+        return true;
+      } catch (e) { return false; }
     },
     parse(text) {
       let j;
@@ -23,12 +45,18 @@
     },
     apply(d, mode) {
       const S = SB.state, r = { added: 0, updated: 0, skipped: 0, waffen: 0 };
+      const docs = d._docs, skMeta = d.profile && d.profile.sachkunde;
+      delete d._docs;
+      // Ohne mitgesicherte Datei keinen Verweis auf einen Nachweis übernehmen, der auf diesem Gerät fehlt
+      const skDa = !!(S.profile && S.profile.sachkunde);
+      if (docs && docs.sachkunde) SB.backup.docsEinspielen(docs, skMeta).then((ok) => { if (ok && SB.ui && SB.booted) SB.ui.refresh(); });
       // Nach dem Einspielen: Katalogteile zuschalten und laden, deren Disziplinen die übernommenen Einträge brauchen
       const teile = () => { if (SB.teile) SB.teile.pruefen().then(() => { if (SB.ui && SB.booted) SB.ui.refresh(); }); };
       if (mode === 'replace') {
         const keep = S.settings;
         const fresh = SB.merge(SB.defaults(), d);
         fresh.settings = keep;
+        if (!(docs && docs.sachkunde)) fresh.profile.sachkunde = skDa ? S.profile.sachkunde : null;
         SB.state = fresh;
         SB.wbk.abgleich();
         r.added = fresh.eintraege.length;
@@ -62,7 +90,8 @@
     id: 'json',
     export: {
       order: 10, icon: 'backup', label: () => t('Backup (JSON)'),
-      run(opt) {
+      async run(opt) {
+        await SB.backup.vorbereiten();
         SB.download('schiessbuch-backup_' + SB.today() + '.json', SB.backup.toJSON({ fotos: opt.fotos }), 'application/json');
         SB.state.meta.lastBackup = SB.nowIso(); SB.persist(); SB.ui.toast(t('Backup gespeichert.'));
       },

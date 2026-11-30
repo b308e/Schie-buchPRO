@@ -253,7 +253,20 @@
       return sh;
     };
     const titel = t('Leistungsentwicklung') + (basis === 'schuss' ? ' · ' + t('nach Schüssen') : '') + (teil !== 'gesamt' ? ' · ' + teilText : '');
-    box.append(h('h3', null, titel));
+    // Info-Knopf: erklärt, was die dicke Trendlinie und ihr Fenster bedeuten
+    const trendInfo = () => {
+      const sh = ui.sheet({ title: t('Was zeigt der Trend?'), klein: true });
+      const w = basis === 'schuss' && serie.length ? fensterGroesse(serie[serie.length - 1].x) : null;
+      sh.body.append(
+        h('p', null, t('Die dünne Linie zeigt jeden Termin einzeln, sie schwankt von Tag zu Tag. Die dicke Linie ist der Trend: ein gleitender Durchschnitt, der diese Schwankungen glättet und zeigt, ob du dich langfristig verbesserst.')),
+        h('p', null, t('Das Fenster ist die Menge, über die gemittelt wird:')),
+        h('ul', null,
+          h('li', null, t('Basis Termine: immer die letzten 3 Termine.')),
+          h('li', null, t('Basis Schüsse: die letzten n Schüsse. n wächst automatisch mit deiner Gesamtzahl – unter 240 Schuss etwa ein Drittel davon (mindestens 20), ab 240 Schuss 100, ab 600 Schuss 200, ab 1200 Schuss 300. So zappelt die Linie anfangs nicht und wird später nicht zu träge.'))),
+        w ? h('p', { class: 'hinweis' }, t('Aktuell: Ø der letzten {w} Schuss.', { w })) : null,
+        h('p', { class: 'muted', style: { fontSize: '14px' } }, t('Basis und Wertung wählst du mit langem Druck auf das Diagramm.')));
+    };
+    box.append(h('h3', { class: 'mit-info' }, h('span', null, titel), h('button', { class: 'info-knopf', type: 'button', 'aria-label': t('Was zeigt der Trend?'), title: t('Was zeigt der Trend?'), onclick: trendInfo }, 'i')));
     const verlauf = chart
       ? h('div', { class: 'verlauf kz-wahl', tabindex: '0', role: 'button', 'data-basis': basis, 'data-teil': teil, 'aria-label': titel + '. ' + t('Lange drücken oder Enter: Darstellung wählen') },
         chart, h('div', { class: 'legende' }, legende), pickIcon())

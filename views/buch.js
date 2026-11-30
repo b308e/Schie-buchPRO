@@ -11,7 +11,38 @@
   function anlassLabel(k) { return t(SB.anlass(k)[1]); }
 
   // ---------- Liste ----------
+  // Quartals-Erinnerung: Quartal endet in weniger als 30 Tagen und es fehlt noch ein Termin mit einer WBK-Waffe dieser Kategorie
+  SB.quartalLuecken = function (heute) {
+    const d = heute || new Date();
+    const q0 = new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3, 1), q1 = new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3 + 3, 0);
+    const rest = Math.round((Date.UTC(q1.getFullYear(), q1.getMonth(), q1.getDate()) - Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+    if (rest >= 30) return { arten: [], ende: SB.isoDate(q1), rest };
+    const arten = ['KW', 'LW'].filter((art) => {
+      if (!SB.waffen.list().some((w) => w.art === art && w.erlaubnis !== 'frei')) return false;
+      return !SB.state.eintraege.some((e) => {
+        const dt = SB.parseDate(e.datum); const w = SB.entries.waffeOf(e);
+        return dt && dt >= q0 && dt <= q1 && w && w.art === art && w.erlaubnis !== 'frei' && SB.calc.entry(e).shots > 0;
+      });
+    });
+    return { arten, ende: SB.isoDate(q1), rest };
+  };
+  // Hinweise oben im Schießbuch (erster Start: Speicher ist flüchtig; Quartals-Erinnerung)
+  function kopfHinweise() {
+    const out = [];
+    if (!SB.state.meta.backupHinweis) {
+      out.push(h('div', { class: 'hinweis warn start-hinweis' },
+        h('b', null, t('Wichtig: Deine Daten liegen nur in diesem Browser.')), ' ',
+        t('Cache leeren, die App deinstallieren oder das Gerät wechseln löscht sie. Sichere deshalb regelmäßig ein Backup (Menü › Backup & Austausch).'), ' ',
+        h('button', { class: 'btn klein', type: 'button', onclick: () => { SB.state.meta.backupHinweis = SB.nowIso(); SB.persist(); ui.refresh(); } }, t('Verstanden'))));
+    }
+    const ql = SB.quartalLuecken();
+    ql.arten.forEach((art) => out.push(h('div', { class: 'hinweis quartal-erinnerung' },
+      t('Im laufenden Quartal fehlt noch ein Schießtermin mit einer {a} (Besitznachweis). Das Quartal endet am {d}.', { a: art === 'KW' ? t('Kurzwaffe') : t('Langwaffe'), d: SB.fmtDate(ql.ende) }))));
+    return out;
+  }
+
   SB.views.buch = function (main) {
+    main.append(...kopfHinweise());
     const f = ui.filters.buch;
     const all = SB.entries.sorted();
     const ws = SB.waffen.list(true);
@@ -152,7 +183,9 @@
     const disc = () => SB.entries.discOf(e);
     const weapon = () => SB.entries.waffeOf(e);
     const unit = () => (disc() && disc().einheit) || 'ringe';
-    const sizeDefault = () => (disc() && /^(3\.|47)/.test(disc().nr) ? 25 : 10);
+    // Serienlänge: Vorgabe der Disziplin (Feld serie), sonst 25 bei Gewehr-Mehrdistanz, sonst 10; die eigene Wahl wird je Disziplin gemerkt
+    const baseSize = () => { const d = disc(); return d && +d.serie > 0 ? +d.serie : (d && /^(3\.|47)/.test(d.nr) ? 25 : 10); };
+    const sizeDefault = () => { const d = disc(), m = SB.state.settings.serienLaenge || {}; return (d && +m[d.id]) || baseSize(); };
     // Ganzring/Zehntel: Ältere, noch nicht gesperrte Einträge ohne Feld bekommen die Wertung aus ihren Werten (nur im Editor, bis zum Speichern)
     let wertungManuell = !isNew;
     let discManuell = !isNew;
@@ -197,8 +230,6 @@
     const fotoBox = h('div');
     const sigBox = h('div');
     const lockBanner = h('div');
-    const wertungBox = h('div');
-    const erfassungBox = h('div');
     const serienHead = h('h3');
     // Kaliber: kommt aus dem Waffenschrank. Ein Auswahlfeld erscheint nur, wenn die Disziplin mehrere Kaliber zulässt
     // (Optionen: die Kaliber der Waffe, z. B. bei Wechselsystem). Gespeichert wird es wie bisher im Feld „munition“.
@@ -314,7 +345,7 @@
     function applyTemplate() {
       const d = disc();
       if (!d || hasData()) return;
-      const names = SB.ablaufPhasen(SB.ablaufOf(e), d);
+      const names = phasenNamen();
       if (e.phasen.length === 1 && !e.phasen[0].serien.length || e.phasen.every((p) => !p.serien.length) || isGesamt()) {
         e.phasen = names.map((n) => ({ name: n, serien: [] }));
       }
@@ -344,55 +375,126 @@
     }
     function redrawAll() { drawErfassung(); drawWertung(); drawSerien(); drawSumme(); drawVerlauf(); drawInfo(); }
     // ---- Ablauf im Training: ganzes Programm, nur Präzision, nur Duell/Zeitserie oder eigener Ablauf ohne Wertung ----
-    const ablaufBox = h('div');
     const hatTeile = (d) => !!(d && d.phasen && d.phasen.length > 1);
-    function drawAblauf() {
-      if (e.anlass !== 'training') { ablaufBox.replaceChildren(); return; }
+    // Phasennamen für die Erfassung: bei „Ein Gesamtwert“ nur eine Phase „Gesamt“ (zählt nur für Gesamt-Ø und Bestleistung)
+    const einsAktiv = () => !!e.gesamtEins && isGesamt() && !SB.ablaufOf(e);
+    const phasenNamen = () => (einsAktiv() ? ['Gesamt'] : SB.ablaufPhasen(SB.ablaufOf(e), disc()));
+    // ---- Schaltleiste (wie ein Sicherungskasten): schmale Schalter mit Anfangsbuchstaben, darunter der Name der Gruppe ----
+    const kastenBox = h('div', { class: 'kasten-box' });
+    function kGruppe(label, opts, value, onchange) {
+      return h('div', { class: 'k-gr' },
+        h('div', { class: 'k-sw', role: 'group', 'aria-label': label }, opts.map((o) => h('button', { type: 'button', 'aria-pressed': String(String(o[0]) === String(value)), title: o[2], 'aria-label': o[2], disabled: ro(), onclick: () => onchange(o[0]) }, o[1]))),
+        h('div', { class: 'k-lab' }, label));
+    }
+    const kurz = (s) => (s || '?').charAt(0).toUpperCase();
+    function drawKasten() {
+      const d = disc(), a = SB.ablaufOf(e), gr = [], aktiv = [], hilfen = [];
+      const pr = [['voll', 'V', t('Vollprogramm')], ['halb', 'H', t('Halbprogramm')], ['frei', 'F', t('Frei / Training')]];
+      gr.push(kGruppe(t('Programm'), pr, e.programm, setProgramm));
+      aktiv.push((pr.find((x) => x[0] === e.programm) || pr[2])[2]);
+      if (e.anlass === 'training') {
+        const opts = [['', 'K', t('Komplett')]];
+        if (hatTeile(d) || a === 'praezision' || a === 'duell') ['praezision', 'duell'].forEach((k) => opts.push([k, kurz(SB.ablaufName(k, d)), SB.ablaufName(k, d)]));
+        opts.push(['eigen', 'E', t('Eigen')]);
+        gr.push(kGruppe(t('Ablauf'), opts, a, setAblauf));
+        aktiv.push(SB.ablaufName(a, d) === t('Komplett') ? t('Komplett') : (opts.find((x) => x[0] === a) || opts[0])[2]);
+        hilfen.push(ablaufHilfe());
+      }
+      const mehrPh = (!a && hatTeile(d)) || e.gesamtEins;
+      const eo = [['serien', 'S', t('Serien')]].concat(mehrPh ? [['phase', 'P', t('Gesamt je Phase')], ['eins', 'G', t('Ein Gesamtwert')]] : [['phase', 'G', t('Nur Gesamtergebnis')]]);
+      const ev = !isGesamt() ? 'serien' : einsAktiv() ? 'eins' : 'phase';
+      gr.push(kGruppe(t('Erfassung'), eo, ev, setErfassung));
+      aktiv.push(eo.find((x) => x[0] === ev)[2]);
+      hilfen.push(ev === 'serien' ? t('Du trägst jede Serie einzeln ein. Wer nur das Gesamtergebnis kennt, wählt „Nur Gesamtergebnis“.')
+        : ev === 'eins' ? t('Ein Wert für das ganze Programm. Zählt für den Gesamt-Ø und die Bestleistung, nicht für den Ø Präzision oder Duell.')
+          : t('Du trägst je Phase nur Schusszahl und Ringe insgesamt ein. Serienverlauf und Ermüdungskurve entfallen.'));
+      if (unit() === 'ringe' && !(ro() && !e.wertung)) {
+        const wo = [['ganz', 'G', t('Ganzringe')], ['zehntel', 'Z', t('Zehntelringe')]];
+        gr.push(kGruppe(t('Wertung'), wo, e.wertung || 'ganz', setWertung));
+        aktiv.push(wo.find((x) => x[0] === (e.wertung || 'ganz'))[2]);
+        hilfen.push((e.wertung || 'ganz') === 'zehntel' ? t('Zehntelringe: je Serie höchstens Schüsse × 10,9 Ringe, eine Nachkommastelle.') : t('Ganzringe: je Serie höchstens Schüsse × 10 Ringe, nur ganze Zahlen.'));
+      }
+      if (!isGesamt()) {
+        const sz = [5, 10].concat(baseSize() > 10 ? [baseSize()] : []);
+        if (sz.indexOf(sizeDefault()) < 0) sz.push(sizeDefault());
+        gr.push(kGruppe(t('Serie'), sz.map((n) => [n, String(n), t('{n} Schuss je Serie', { n })]), sizeDefault(), setSerie));
+        aktiv.push(t('{n} Schuss je Serie', { n: sizeDefault() }));
+      }
+      serienHead.textContent = isGesamt() ? t('Ergebnis') : t('Serien');
+      kastenBox.replaceChildren(h('div', { class: 'kasten' }, gr),
+        h('div', { class: 'k-aktiv' }, aktiv.join(' · ')),
+        h('div', { class: 'hilfe' }, hilfen.join(' ')));
+    }
+    function setProgramm(v) { e.programm = v; mark(); if (isGesamt() && !hasData()) ensureGesamtRows(true); drawKasten(); drawInfo(); drawSerien(); }
+    function setSerie(n) {
+      const d = disc();
+      if (ro() || +n === sizeDefault()) return;
+      if (d) { SB.state.settings.serienLaenge = Object.assign({}, SB.state.settings.serienLaenge, { [d.id]: +n }); SB.persist(); }
+      // Noch keine Werte: Serien mit der neuen Länge neu aufteilen
+      if (!hasData() && e.phasen.some((p) => p.serien.length)) { if (programNeed()) prepare(true); else e.phasen.forEach((p) => p.serien.forEach((x) => { x.schuss = +n; })); }
+      mark(); drawKasten(); drawSerien(); drawSumme();
+    }
+    function drawAblauf() { drawKasten(); }
+    function ablaufHilfe() {
       const d = disc(), a = SB.ablaufOf(e);
-      const opts = [['', t('Komplett')]];
-      if (hatTeile(d) || a === 'praezision' || a === 'duell') opts.push(['praezision', SB.ablaufName('praezision', d)], ['duell', SB.ablaufName('duell', d)]);
-      opts.push(['eigen', t('Eigen')]);
-      const hilfe = {
+      return {
         '': t('Ganzes Programm. Zählt für den Ø und für die Bestleistung.'),
         praezision: t('Nur der Teil {n}. Zählt für den Ø {n}, nicht für den Gesamt-Ø und nicht für die Bestleistung.', { n: SB.ablaufName('praezision', d) }),
         duell: t('Nur der Teil {n}. Zählt für den Ø {n}, nicht für den Gesamt-Ø und nicht für die Bestleistung.', { n: SB.ablaufName('duell', d) }),
         eigen: t('Eigener Ablauf ohne Wertung: bleibt im Schießbuch und die Schüsse zählen für die Waffe, aber nicht für Ø und Bestleistung.'),
       }[a];
-      ablaufBox.replaceChildren(h('div', { class: 'f ablauf' }, h('span', null, t('Ablauf')),
-        ui.seg(opts, a, setAblauf, ro()),
-        h('div', { class: 'hilfe' }, hilfe)));
     }
     async function setAblauf(v) {
       if (v === SB.ablaufOf(e)) return;
       if (hasData() && !(await ui.confirm(t('Beim Wechsel des Ablaufs werden die eingetragenen Werte gelöscht. Fortfahren?'), { ok: t('Fortfahren'), danger: true }))) { drawAblauf(); return; }
-      if (v) e.ablauf = v; else delete e.ablauf;
-      e.phasen = SB.ablaufPhasen(v, disc()).map((n) => ({ name: n, serien: [] }));
+      if (v) { e.ablauf = v; delete e.gesamtEins; } else delete e.ablauf;
+      e.phasen = phasenNamen().map((n) => ({ name: n, serien: [] }));
       if (isGesamt()) ensureGesamtRows(true);
       mark(); drawAblauf(); redrawAll();
     }
-    function drawErfassung() {
-      serienHead.textContent = isGesamt() ? t('Ergebnis') : t('Serien');
-      erfassungBox.replaceChildren(h('div', { class: 'f' }, h('span', null, t('Erfassung')),
-        ui.seg([['serien', t('Serien')], ['gesamt', t('Nur Gesamtergebnis')]], isGesamt() ? 'gesamt' : 'serien', setErfassung, ro()),
-        h('div', { class: 'hilfe' }, isGesamt()
-          ? t('Du trägst je Phase nur Schusszahl und Ringe insgesamt ein. Serienverlauf und Ermüdungskurve entfallen.')
-          : t('Du trägst jede Serie einzeln ein. Wer nur das Gesamtergebnis kennt, wählt „Nur Gesamtergebnis“.'))));
-    }
+    function drawErfassung() { drawKasten(); }
+    // Erfassung: serien = Einzelserien, phase (bzw. gesamt) = je Phase ein Gesamtwert, eins = ein Wert fürs ganze Programm
     function setErfassung(v) {
-      if ((v === 'gesamt') === isGesamt()) return;
-      if (v === 'gesamt') {
+      if (v === 'gesamt') v = 'phase';
+      const cur = !isGesamt() ? 'serien' : einsAktiv() ? 'eins' : 'phase';
+      if (v === cur || ro()) return;
+      if (v === 'eins') {
+        const go = () => {
+          if (!isGesamt()) SB.calc.toGesamt(e);
+          const sc = e.phasen.reduce((s2, p) => s2 + p.serien.reduce((a2, x) => a2 + (+x.schuss || 0), 0), 0);
+          const rg = hasData() ? e.phasen.reduce((s2, p) => s2 + p.serien.reduce((a2, x) => a2 + (+x.ringe || 0), 0), 0) : null;
+          e.gesamtEins = true;
+          e.phasen = [{ name: 'Gesamt', serien: [{ ringe: rg, schuss: sc }] }];
+          ensureGesamtRows(rg == null); mark(); redrawAll();
+        };
+        if (!hasData()) { go(); return; }
+        ui.confirm(t('Die eingetragenen Werte werden zu einem Gesamtwert zusammengefasst. Fortfahren?'), { ok: t('Fortfahren') }).then((ok) => { if (ok) go(); else drawKasten(); });
+        return;
+      }
+      if (cur === 'eins') {
+        const go = () => {
+          delete e.gesamtEins;
+          if (v === 'phase') { e.phasen = phasenNamen().map((n) => ({ name: n, serien: [] })); ensureGesamtRows(true); }
+          else if (!hasData()) { e.phasen = phasenNamen().map((n) => ({ name: n, serien: [] })); SB.calc.toSerien(e, sizeDefault()); delete e.erfassung; }
+          else SB.calc.toSerien(e, sizeDefault());
+          mark(); redrawAll();
+        };
+        if (v === 'phase' && hasData()) { ui.confirm(t('Der Gesamtwert wird gelöscht, du trägst danach je Phase ein. Fortfahren?'), { ok: t('Fortfahren'), danger: true }).then((ok) => { if (ok) go(); else drawKasten(); }); return; }
+        go(); return;
+      }
+      if (v === 'phase') {
         const viele = e.phasen.some((p) => p.serien.filter((x) => x.ringe != null).length > 1);
         const go = () => { SB.calc.toGesamt(e); ensureGesamtRows(!hasData()); mark(); redrawAll(); };
         if (!viele) { go(); return; }
-        ui.confirm(t('Die Einzelserien werden je Phase zu einem Gesamtwert zusammengefasst. Fortfahren?'), { ok: t('Fortfahren') }).then((ok) => { if (ok) go(); else drawErfassung(); });
+        ui.confirm(t('Die Einzelserien werden je Phase zu einem Gesamtwert zusammengefasst. Fortfahren?'), { ok: t('Fortfahren') }).then((ok) => { if (ok) go(); else drawKasten(); });
       } else {
         SB.calc.toSerien(e, sizeDefault()); mark(); redrawAll();
       }
     }
-    function prepare() {
+    function prepare(still) {
       const d = disc(), p = SB.calc.programmShots(d);
-      if (!p) { ui.toast(t('Für diese Disziplin ist kein Programmumfang hinterlegt – Serien von Hand hinzufügen.'), true); return; }
-      if (hasData()) { ui.toast(t('Es sind bereits Serien mit Werten eingetragen.'), true); return; }
+      if (!p) { if (!still) ui.toast(t('Für diese Disziplin ist kein Programmumfang hinterlegt – Serien von Hand hinzufügen.'), true); return; }
+      if (hasData()) { if (!still) ui.toast(t('Es sind bereits Serien mit Werten eingetragen.'), true); return; }
       const need = programNeed();
       const names = SB.ablaufPhasen(SB.ablaufOf(e), d);
       if (!need) { ui.toast(t('Für einen eigenen Ablauf gibt es keine Vorgabe – Serien von Hand hinzufügen.'), true); return; }
@@ -427,15 +529,7 @@
     const decStr = (v) => String(v).replace('.', SB.lang === 'en' ? '.' : ',');
 
     // Schalter Ganzringe / Zehntelringe (nur bei Wertung in Ringen)
-    function drawWertung() {
-      if (unit() !== 'ringe' || (ro() && !e.wertung)) { wertungBox.replaceChildren(); return; }
-      const hint = (e.wertung || 'ganz') === 'zehntel'
-        ? t('Zehntelringe: je Serie höchstens Schüsse × 10,9 Ringe, eine Nachkommastelle.')
-        : t('Ganzringe: je Serie höchstens Schüsse × 10 Ringe, nur ganze Zahlen.');
-      wertungBox.replaceChildren(h('div', { class: 'f' }, h('span', null, t('Ringwertung')),
-        ui.seg([['ganz', t('Ganzringe')], ['zehntel', t('Zehntelringe')]], e.wertung || 'ganz', setWertung, ro()),
-        h('div', { class: 'hilfe' }, hint)));
-    }
+    function drawWertung() { drawKasten(); }
     function setWertung(v) {
       if (v === e.wertung) return;
       const prev = e.wertung;
@@ -449,7 +543,7 @@
       const done = () => { wertungManuell = true; mark(); drawWertung(); drawSerien(); drawSumme(); drawVerlauf(); drawInfo(); };
       if (!changes.length) { done(); return; }
       ui.confirm(t('Bei {n} Serien passt der Wert nicht zur neuen Wertung und wird gerundet bzw. begrenzt. Fortfahren?', { n: changes.length }), { ok: t('Fortfahren') }).then((ok) => {
-        if (!ok) { e.wertung = prev; drawWertung(); return; }
+        if (!ok) { e.wertung = prev; drawKasten(); return; }
         changes.forEach((c) => { c[0].ringe = c[1]; });
         done();
       });
@@ -681,14 +775,11 @@
           const vorher = SB.ablaufOf(e);
           e.anlass = v; mark();
           // Wettkämpfe sind immer vollständige Programme
-          if (v !== 'training' && e.ablauf) { delete e.ablauf; if (vorher && !hasData()) { e.phasen = SB.ablaufPhasen('', disc()).map((n) => ({ name: n, serien: [] })); if (isGesamt()) ensureGesamtRows(true); } redrawAll(); }
+          if (v !== 'training' && e.ablauf) { delete e.ablauf; if (vorher && !hasData()) { e.phasen = phasenNamen().map((n) => ({ name: n, serien: [] })); if (isGesamt()) ensureGesamtRows(true); } redrawAll(); }
           drawAblauf(); drawInfo();
         }, ro())),
-        ablaufBox,
-        h('div', { class: 'f' }, h('span', null, t('Programm')), ui.seg([['voll', t('Vollprogramm')], ['halb', t('Halbprogramm')], ['frei', t('Frei / Training')]], e.programm, (v) => { e.programm = v; mark(); if (isGesamt() && !hasData()) ensureGesamtRows(true); drawInfo(); drawSerien(); }, ro())),
+        kastenBox,
         serienHead,
-        erfassungBox,
-        wertungBox,
         serienBox,
         ui.field(t('Schüsse ohne Wertung (z. B. Probeschüsse)'), h('input', { type: 'number', min: '0', inputmode: 'numeric', value: e.schussOhne || '', disabled: ro(), oninput: (ev) => { e.schussOhne = Math.max(0, parseInt(ev.target.value, 10) || 0); mark(); drawSumme(); } })),
         summeBox,
