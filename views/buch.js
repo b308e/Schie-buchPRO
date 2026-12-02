@@ -181,7 +181,7 @@
     const ro = () => !!e.locked;
     const mark = () => { dirty = true; };
     const disc = () => SB.entries.discOf(e);
-    const weapon = () => SB.entries.waffeOf(e);
+    const weapon = () => SB.entries.waffeOf(e) || (e.waffeArt ? { art: e.waffeArt, name: '', kaliber: '' } : null);
     const unit = () => (disc() && disc().einheit) || 'ringe';
     // Serienlänge: Vorgabe der Disziplin (Feld serie), sonst 25 bei Gewehr-Mehrdistanz, sonst 10; die eigene Wahl wird je Disziplin gemerkt
     const baseSize = () => { const d = disc(); return d && +d.serie > 0 ? +d.serie : (d && /^(3\.|47)/.test(d.nr) ? 25 : 10); };
@@ -217,6 +217,7 @@
     const discSel = h('select', { class: 'disc-sel', 'aria-label': t('Disziplin'), disabled: ro(), onchange: (ev) => {
       const v = ev.target.value;
       if (v === '__suche') { ev.target.value = e.disziplinId || ''; openSuche(); return; }
+      if (v === '') { e.disziplinId = ''; e.discSnap = null; mark(); drawDisc(); drawKaliber(); drawAblauf(); drawWertung(); drawInfo(); drawSerien(); drawSumme(); return; }
       const d = SB.disc.get(v);
       if (d) { discManuell = true; setDisc(d); }
     } });
@@ -284,7 +285,7 @@
     function drawDisc() {
       const d = disc();
       const w = SB.waffen.get(e.waffeId);
-      const passend = SB.disc.fuerWaffe(w);
+      const passend = !w && e.waffeArt ? SB.disc.list().filter((x) => x.art === e.waffeArt) : SB.disc.fuerWaffe(w);
       const ids = new Set(passend.map((x) => x.id));
       const oben = [];
       const push = (id) => { if (id && ids.has(id) && oben.indexOf(id) < 0) oben.push(id); };
@@ -292,7 +293,7 @@
       (SB.state.disz.fav || []).forEach(push);
       (SB.state.disz.recent || []).forEach(push);
       const opt = (x) => h('option', { value: x.id }, optLabel(x));
-      const nodes = [h('option', { value: '', disabled: true }, passend.length ? t('— Disziplin wählen —') : t('— keine passende Disziplin geladen —'))];
+      const nodes = [h('option', { value: '' }, t('— keine Disziplin —'))];
       if (d && !ids.has(d.id)) nodes.push(h('optgroup', { label: t('Aktuell gewählt') }, opt(d)));
       if (oben.length) nodes.push(h('optgroup', { label: t('Favoriten und zuletzt verwendet') }, oben.map((id) => opt(passend.find((x) => x.id === id)))));
       const gruppen = new Map();
@@ -412,7 +413,7 @@
         const wo = [['ganz', 'G', t('Ganzringe')], ['zehntel', 'Z', t('Zehntelringe')]];
         gr.push(kGruppe(t('Wertung'), wo, e.wertung || 'ganz', setWertung));
         aktiv.push(wo.find((x) => x[0] === (e.wertung || 'ganz'))[2]);
-        hilfen.push((e.wertung || 'ganz') === 'zehntel' ? t('Zehntelringe: je Serie höchstens Schüsse × 10,9 Ringe, eine Nachkommastelle.') : t('Ganzringe: je Serie höchstens Schüsse × 10 Ringe, nur ganze Zahlen.'));
+        hilfen.push((e.wertung || 'ganz') === 'zehntel' ? t('Zehntelringe: ein Schuss zählt bis 10,9.') : t('Ganzringe: ein Schuss zählt bis 10.'));
       }
       if (!isGesamt()) {
         const sz = [5, 10].concat(baseSize() > 10 ? [baseSize()] : []);
@@ -576,7 +577,7 @@
         const hint = h('div', { class: 'hilfe' });
         const upHint = () => {
           const n = +x.schuss || 0;
-          if (!n) { hint.textContent = t('Bitte zuerst die Schusszahl eintragen.'); return; }
+          if (!n) { hint.textContent = ''; return; }
           const m = SB.calc.maxSerie(e, disc(), n);
           hint.textContent = m.max === Infinity ? '' : t('Höchstwert bei {n} Schuss: {m}', { n, m: SB.fmtNum(m.max) });
         };
@@ -589,7 +590,7 @@
           onchange: (ev) => {
             const n = SB.parseNum(ev.target.value);
             if (n == null) { x.ringe = null; ev.target.value = ''; }
-            else if (!(+x.schuss > 0)) { x.ringe = Math.max(0, n); ui.toast(t('Bitte zuerst die Schusszahl eintragen.'), true); }
+            else if (!(+x.schuss > 0)) { x.ringe = Math.max(0, n); }
             else { const c = checkRing(n, +x.schuss); if (c.changed) ui.toast(c.msg, true); x.ringe = c.v; ev.target.value = decStr(c.v); ev.target.removeAttribute('aria-invalid'); }
             drawSumme(); drawInfo();
           } });
@@ -747,13 +748,14 @@
     function build() {
       const ws = SB.waffen.list();
       const cur = SB.waffen.get(e.waffeId);
-      const wOpts = [['', t('— Waffe wählen —')]].concat(ws.map((w) => [w.id, SB.waffen.label(w) + ' (' + w.art + ')']));
+      const wOpts = [['', t('— Waffe wählen —')], ['__KW', t('Ohne Waffe: Kurzwaffe')], ['__LW', t('Ohne Waffe: Langwaffe')]].concat(ws.map((w) => [w.id, SB.waffen.label(w) + ' (' + w.art + ')']));
       if (cur && cur.archiviert) wOpts.push([cur.id, SB.waffen.label(cur) + ' (' + t('archiviert') + ')']);
       if (!cur && e.waffeSnap) wOpts.push([e.waffeId || 'x', (e.waffeSnap.name || '?') + ' (' + t('gelöscht') + ')']);
       const orte = Array.from(new Set(SB.state.eintraege.map((x) => x.ort).filter(Boolean)));
-      const wSel = ui.select(wOpts, e.waffeId, (v) => {
+      const wSel = ui.select(wOpts, e.waffeId || (e.waffeArt ? '__' + e.waffeArt : ''), (v) => {
         const prev = weapon();
-        e.waffeId = v; mark();
+        if (v.indexOf('__') === 0) { e.waffeId = ''; e.waffeArt = v.slice(2); v = ''; } else { e.waffeId = v; delete e.waffeArt; }
+        mark();
         const w = SB.waffen.get(v);
         if (w && (!e.munition || (prev && (e.munition === prev.kaliber || SB.waffen.kaliberListe(prev).indexOf(e.munition) >= 0)))) e.munition = w.kaliber || '';
         if (isNew && !discManuell) { const d = autoDisc(); if (d && d.id !== e.disziplinId) { setDisc(d); return; } }
@@ -765,9 +767,8 @@
           ui.field(t('Datum'), h('input', { type: 'date', value: e.datum, disabled: ro(), onchange: (ev) => { e.datum = ev.target.value; mark(); } })),
           ui.field(t('Schießstätte'), h('input', { type: 'text', value: e.ort || '', list: 'orte-vorschlag', disabled: ro(), autocomplete: 'off', oninput: (ev) => { e.ort = ev.target.value; mark(); } }))),
         h('datalist', { id: 'orte-vorschlag' }, orte.map((o) => h('option', { value: o }))),
-        ui.field(t('Waffe'), wSel, !ws.length && !ro() ? t('Noch keine Waffe angelegt.') : null),
+        h('div', { class: 'f' }, h('span', null, t('Waffe')), h('div', { class: 'waffe-zeile' }, wSel, ro() ? null : h('button', { class: 'btn sek waffe-neu', type: 'button', 'aria-label': t('Waffe anlegen'), title: t('Waffe anlegen'), onclick: () => SB.openWaffe(null, (w) => { e.waffeId = w.id; delete e.waffeArt; mark(); build(); }) }, SB.icon('waffe'), SB.icon('plus')))),
         kalInfo,
-        !ws.length && !ro() ? h('div', { class: 'btnzeile', style: { marginTop: '-4px' } }, h('button', { class: 'btn sek klein', type: 'button', onclick: () => SB.openWaffe(null, (w) => { e.waffeId = w.id; mark(); build(); }) }, SB.icon('plus'), t('Waffe anlegen'))) : null,
         h('div', { class: 'f' }, h('span', null, t('Disziplin')), h('div', { class: 'disc-zeile' }, discSel, discSuche), discSub),
         kalBox,
         infoBox,
@@ -809,9 +810,8 @@
       const m = [];
       if (!e.datum) m.push(t('Datum'));
       const dd = SB.disc.get(e.disziplinId);
-      if ((!e.waffeId || !SB.waffen.get(e.waffeId)) && !(dd && dd.art === 'SG')) m.push(t('Waffe'));
+      if ((!e.waffeId || !SB.waffen.get(e.waffeId)) && !e.waffeArt && !(dd && dd.art === 'SG')) m.push(t('Waffe'));
       if (forLock) {
-        if (!e.disziplinId) m.push(t('Disziplin'));
         if (SB.calc.entry(e).shots <= 0) m.push(t('Schüsse'));
         if (!String(e.aufsicht || '').trim()) m.push(t('Name der Standaufsicht'));
         if (!e.signatur) m.push(t('Unterschrift'));
@@ -863,6 +863,6 @@
       if (w0 && !e.munition) e.munition = w0.kaliber || '';
     }
     build();
-    if (isNew && !SB.waffen.list().length) ui.toast(t('Lege zuerst eine Waffe an.'));
+    
   };
 })();

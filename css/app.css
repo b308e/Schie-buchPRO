@@ -311,10 +311,10 @@ body.test .kopf{top:26px}
 .wbk-karte{background:var(--papier);border:1px solid var(--linie);border-radius:10px;padding:4px 12px 10px;margin:0 0 10px}
 .wbk-karte .btnzeile{align-items:center;margin-top:4px}
 /* Schaltleiste der Erfassung (Sicherungskasten) */
-.kasten{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-start}
+.kasten{display:flex;flex-wrap:nowrap;gap:6px;align-items:flex-start;overflow-x:auto}
 .k-gr{display:flex;flex-direction:column;align-items:center;gap:3px}
 .k-sw{display:flex;border:1px solid var(--linie);border-radius:6px;overflow:hidden;background:var(--feld)}
-.k-sw button{min-width:38px;min-height:42px;padding:0 6px;border:0;border-right:1px solid var(--linie);background:transparent;font-weight:650;font-size:15px;cursor:pointer;color:inherit}
+.k-sw button{min-width:26px;min-height:42px;padding:0 3px;border:0;border-right:1px solid var(--linie);background:transparent;font-weight:650;font-size:15px;cursor:pointer;color:inherit}
 .k-sw button:last-child{border-right:0}
 .k-sw button[aria-pressed="true"]{background:var(--ink);color:var(--papier)}
 .k-sw button:disabled{opacity:.6;cursor:default}
@@ -324,3 +324,8 @@ body.test .kopf{top:26px}
 .kasten-box .hilfe{font-size:12.5px;color:var(--muted);margin-top:2px}
 h3.mit-info{display:flex;align-items:center;gap:8px}
 .info-knopf{width:24px;height:24px;min-height:0;padding:0;border-radius:50%;border:1.5px solid var(--muted);background:transparent;color:var(--muted);font:italic 700 13px/1 Georgia,serif;cursor:pointer;flex:none}
+
+.waffe-zeile{display:flex;gap:8px;align-items:stretch}
+.waffe-zeile select{flex:1;min-width:0}
+.waffe-neu{display:flex;align-items:center;gap:0;padding:0 10px;flex:none}
+.waffe-neu svg+svg{width:14px;height:14px;margin-left:-2px;margin-top:-10px}

@@ -155,7 +155,7 @@
 
     // Ø je Schuss: Summe der Ringe ÷ Summe der gewerteten Schüsse, nur aus vollständigen Programmen
     // (ohne Disziplinwahl nur Ringwertungen). Ablaufteile erscheinen getrennt darunter.
-    const avgBase = calc.filter((x) => (selId ? x.e.disziplinId === selId : SB.calc.unitOf(x.e) === 'ringe'));
+    const avgBase = calc.filter((x) => (selId ? x.e.disziplinId === selId : (x.e.disziplinId && SB.calc.unitOf(x.e) === 'ringe')));
     const g = summe(avgBase, 'gesamt', selUnit), pz = summe(avgBase, 'praezision', selUnit), du = summe(avgBase, 'duell', selUnit);
     const avgTxt = SB.calc.fmtPerShot(g.avg, selUnit);
     const avgSt = stufeVon(g, selUnit);

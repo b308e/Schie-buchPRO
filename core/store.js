@@ -646,7 +646,7 @@
   };
   calc.programmShots = function (d) {
     if (!d || !d.schuss) return null;
-    return { voll: d.schuss, halb: Math.ceil(d.schuss / 2) };
+    return { voll: d.schuss, halb: +d.halb > 0 ? +d.halb : Math.ceil(d.schuss / 2), kinder: +d.kinder > 0 ? +d.kinder : null, halbListe: +d.halb > 0 };
   };
 
   // Höchstwert einer Serie. Einträge ohne Feld „wertung“ (ältere Einträge) behalten die bisherige Grenze (Schüsse × 10,9).
@@ -752,7 +752,7 @@
   calc.anteile = function (e, c) {
     c = c || calc.entry(e);
     const a = SB.ablaufOf(e);
-    if (a === 'eigen') return [];
+    if (!e.disziplinId || a === 'eigen') return [];
     if (a) return c.scored > 0 ? [{ teil: a, rings: c.rings, shots: c.scored }] : [];
     const out = [];
     // Gesamt nur, wenn alle Phasen geschossen sind; sonst zählen nur die vorhandenen Phasen für ihren Teil
@@ -763,7 +763,7 @@
   // Zählt der Eintrag als vollständiges Programm (Bestleistung)? Training-Teilabläufe und eigene Abläufe nicht;
   // bei mehreren Phasen müssen alle Phasen gewertete Schüsse haben (Präzision und Duell).
   calc.vollstaendig = function (e, c) {
-    if (SB.ablaufOf(e)) return false;
+    if (SB.ablaufOf(e) || !e.disziplinId) return false;
     c = c || calc.entry(e);
     if (!(c.scored > 0)) return false;
     return c.phasen.length < 2 || c.phasen.every((p) => p.shots > 0);
@@ -810,10 +810,10 @@
       const o = {
         id: SB.uid(), datum: SB.today(), ort: (last && last.ort) || SB.state.settings.defaultOrt || SB.state.profile.verein.name || '',
         waffeId: wid,
-        disziplinId: '', anlass: 'training', programm: 'frei', wertung: 'ganz', munition: '', phasen: [{ name: 'Serien', serien: [] }], schussOhne: 0, notiz: '',
+        disziplinId: '', anlass: 'training', programm: 'frei', ablauf: 'eigen', wertung: 'ganz', munition: '', phasen: [{ name: 'Serien', serien: [] }], schussOhne: 0, notiz: '',
         fotos: [], aufsicht: '', signatur: '', locked: false, lockedAt: null, hash: null, audit: [], createdAt: SB.nowIso(), updatedAt: SB.nowIso(),
       };
-      if (SB.state.settings.erfassung === 'gesamt') o.erfassung = 'gesamt';
+      o.erfassung = 'gesamt';
       return o;
     },
     get: (id) => SB.state.eintraege.find((e) => e.id === id) || null,
@@ -836,7 +836,7 @@
     },
     async lock(e) {
       const w = SB.waffen.get(e.waffeId), d = SB.disc.get(e.disziplinId);
-      e.waffeSnap = w ? { name: w.name, hersteller: w.hersteller, kaliber: w.kaliber, serial: w.serial, art: w.art } : null;
+      e.waffeSnap = w ? { name: w.name, hersteller: w.hersteller, kaliber: w.kaliber, serial: w.serial, art: w.art } : (e.waffeArt ? { name: e.waffeArt === 'LW' ? 'Ohne Waffe (Langwaffe)' : 'Ohne Waffe (Kurzwaffe)', art: e.waffeArt } : null);
       e.discSnap = d ? { src: d.src, nr: d.nr, titel: d.titel, waffe: d.waffe, art: d.art, schuss: d.schuss || null } : null;
       e.fotoDigests = await Promise.all((e.fotos || []).map((f) => SB.hash(f)));
       e.locked = true;

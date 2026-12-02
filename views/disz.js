@@ -39,7 +39,10 @@
         kv(t('Wertung'), SB.einheitLabel(d.einheit) + ((d.einheit || 'ringe') === 'ringe' ? ' (' + (d.wertungStd === 'zehntel' ? t('Zehntelringe') : t('Ganzringe')) + ')' : '')),
         SB.disc.quick(d).filter((x) => x[0] !== t('Schusszahl')).map((x) => kv(x[0] + ' (' + t('laut Liste') + ')', x[1])),
         kv(t('Vollprogramm'), p ? p.voll + ' ' + t('Schuss') : t('nicht hinterlegt')),
-        kv(t('Halbprogramm'), p ? p.halb + ' ' + t('Schuss') : null),
+        kv(t('Halbprogramm'), p ? p.halb + ' ' + t('Schuss') + (p.halbListe ? '' : ' (' + t('abgeleitet') + ')') : null),
+        kv(t('Kinderprogramm'), p && p.kinder ? p.kinder + ' ' + t('Schuss') : null),
+        kv(t('Weitere Programme'), d.varianten),
+        kv(t('Höchstwert laut Liste'), d.maxWert),
         kv(t('Wettkampfschüsse laut Liste'), i.schuesse),
         kv(t('Phasen'), (d.phasen || []).join(' · ')),
         kv(t('Distanz (m)'), i.distanz), kv(t('Anschlag'), i.anschlag), kv(t('Visierung'), i.visier), kv(t('Lauflänge (cm)'), i.lauf),
@@ -80,7 +83,9 @@
         ui.seg([['ganz', t('Ganzringe')], ['zehntel', t('Zehntelringe')]], d.wertungStd === 'zehntel' ? 'zehntel' : 'ganz', (v) => set('wertungStd', v === 'zehntel' ? 'zehntel' : undefined)),
         h('div', { class: 'hilfe' }, t('Gilt für neue Einträge in dieser Disziplin und lässt sich im Eintrag ändern. Bei Ganzringen sind je Serie höchstens Schüsse × 10 Ringe möglich, bei Zehntelringen Schüsse × 10,9.'))),
       ui.field(t('Vollprogramm (Schuss)'), h('input', { type: 'number', min: '1', inputmode: 'numeric', value: d.schuss || '', oninput: (e) => set('schuss', e.target.value ? Math.max(1, parseInt(e.target.value, 10)) : null) }),
-        t('Das Halbprogramm wird daraus berechnet. Leer lassen, wenn unbekannt.')),
+        t('Leer lassen, wenn unbekannt.')),
+      ui.field(t('Halbprogramm (Schuss)'), h('input', { type: 'number', min: '1', inputmode: 'numeric', value: d.halb || '', oninput: (e) => set('halb', e.target.value ? Math.max(1, parseInt(e.target.value, 10)) : undefined) }),
+        t('Leer lassen: Das Halbprogramm wird als Hälfte des Vollprogramms berechnet.')),
       ui.field(t('Phasen (durch Komma getrennt)'), ui.text((d.phasen || []).join(', '), (v) => set('phasen', v.split(/[,;]/).map((s) => s.trim()).filter(Boolean)), { placeholder: 'Präzision, Duell' }),
         t('Beim Erfassen werden die Serien in diese Phasen aufgeteilt.'))
     );

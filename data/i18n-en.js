@@ -1002,6 +1002,18 @@
     "Basis Termine: immer die letzten 3 Termine.": "Basis sessions: always the last 3 sessions.",
     "Basis Schüsse: die letzten n Schüsse. n wächst automatisch mit deiner Gesamtzahl – unter 240 Schuss etwa ein Drittel davon (mindestens 20), ab 240 Schuss 100, ab 600 Schuss 200, ab 1200 Schuss 300. So zappelt die Linie anfangs nicht und wird später nicht zu träge.": "Basis shots: the last n shots. n grows automatically with your total – below 240 shots about a third of it (at least 20), from 240 shots 100, from 600 shots 200, from 1200 shots 300. This keeps the line from jumping at first and from becoming too sluggish later.",
     "Aktuell: Ø der letzten {w} Schuss.": "Currently: average of the last {w} shots.",
-    "Basis und Wertung wählst du mit langem Druck auf das Diagramm.": "Choose basis and scoring by long-pressing the chart."
+    "Basis und Wertung wählst du mit langem Druck auf das Diagramm.": "Choose basis and scoring by long-pressing the chart.",
+    "abgeleitet": "derived",
+    "Kinderprogramm": "Children’s programme",
+    "Weitere Programme": "Further programmes",
+    "Höchstwert laut Liste": "Maximum score according to the list",
+    "Halbprogramm (Schuss)": "Half programme (shots)",
+    "Leer lassen, wenn unbekannt.": "Leave empty if unknown.",
+    "Leer lassen: Das Halbprogramm wird als Hälfte des Vollprogramms berechnet.": "Leave empty: the half programme is calculated as half of the full programme.",
+    "Ohne Waffe: Kurzwaffe": "No firearm: handgun",
+    "Ohne Waffe: Langwaffe": "No firearm: rifle",
+    "— keine Disziplin —": "— no discipline —",
+    "Zehntelringe: ein Schuss zählt bis 10,9.": "Tenths: one shot scores up to 10.9.",
+    "Ganzringe: ein Schuss zählt bis 10.": "Whole rings: one shot scores up to 10."
   });
 })();
