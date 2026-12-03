@@ -3,9 +3,9 @@
    nicht mehr benötigte Einträge werden entfernt.
    Katalogteile (OPT, eine Datei je Verband) werden nicht vorab geladen: Die App lädt nur die vom Nutzer gewählten Teile,
    der Service Worker speichert sie beim ersten Abruf und hält sie bei einem Update aktuell. */
-const BUILD = '0bd4bb91b1';
+const BUILD = 'f209a23ef0';
 const CACHE = 'schiessbuch-dateien';
-const ASSETS = ["./","index.html","manifest.webmanifest","core/util.js?v=ebfa643b23","data/i18n-en.js?v=dd09301864","data/versionen.js?v=bda4cb8a42","core/store.js?v=0181b8c705","core/teile.js?v=477486638f","io/registry.js?v=70cc8caeb9","io/backup-json.js?v=e28911c324","io/backup-csv.js?v=2413d2d628","io/katalog-import.js?v=3e2dbb2b03","io/docs.js?v=be2a26ca7c","io/backup-verschluesselt.js?v=87f8444294","io/cloud.js?v=498e7ac0cc","core/ui.js?v=c407c481e0","views/disz.js?v=21fc4905d0","views/katalog.js?v=8822580792","views/teile.js?v=5685b8bd17","views/cloud.js?v=f4eb975475","views/waffen.js?v=243f4bebd4","io/waffen-io.js?v=9c2d626f7a","views/buch.js?v=6daa73b555","views/stat.js?v=e0e3bf77c5","print/print.js?v=bcfebb09fa","views/nachweise.js?v=4b4cf448d9","io/sync.js?v=2b0d825ec2","views/profil.js?v=01469cbe3c","views/backup.js?v=ca9660170c","views/sync.js?v=44110d1c49","views/info.js?v=957170ac41","views/versionen.js?v=a85dafdb11","core/app.js?v=d524560757","data/katalog/basis.js?v=ed2394a181","css/app.css?v=757f8ea7ca","icons/apple-touch-icon.png?v=17f9e7c705","icons/favicon-32.png?v=67e666c684","icons/icon-192.png?v=e60280d72c","icons/icon-512.png?v=a8794af7fc","icons/icon-maskable-512.png?v=a77780157a","icons/icon.svg?v=301d066888","anleitung/google-drive.html?v=6aadbdc4e9","anleitung/onedrive.html?v=6e06b088dc","teile-index.js?v=14ea5a9df5"];
+const ASSETS = ["./","index.html","manifest.webmanifest","core/util.js?v=a304875f81","data/i18n-en.js?v=6babf53160","data/versionen.js?v=f593ee62a1","core/store.js?v=0181b8c705","core/teile.js?v=477486638f","io/registry.js?v=70cc8caeb9","io/backup-json.js?v=e28911c324","io/backup-csv.js?v=2413d2d628","io/katalog-import.js?v=3e2dbb2b03","io/docs.js?v=be2a26ca7c","io/backup-verschluesselt.js?v=87f8444294","io/cloud.js?v=498e7ac0cc","core/ui.js?v=3457e59e07","views/disz.js?v=21fc4905d0","views/katalog.js?v=8822580792","views/teile.js?v=5685b8bd17","views/cloud.js?v=f4eb975475","views/waffen.js?v=243f4bebd4","io/waffen-io.js?v=9c2d626f7a","views/buch.js?v=85a6b39e6b","views/stat.js?v=e0e3bf77c5","print/print.js?v=bcfebb09fa","views/nachweise.js?v=4b4cf448d9","io/sync.js?v=2b0d825ec2","views/profil.js?v=65ecf2a626","views/backup.js?v=c61c6c9872","views/sync.js?v=44110d1c49","views/info.js?v=957170ac41","views/versionen.js?v=a85dafdb11","core/app.js?v=ffedb81893","data/katalog/basis.js?v=ed2394a181","css/app.css?v=757f8ea7ca","icons/apple-touch-icon.png?v=17f9e7c705","icons/favicon-32.png?v=67e666c684","icons/icon-192.png?v=e60280d72c","icons/icon-512.png?v=a8794af7fc","icons/icon-maskable-512.png?v=a77780157a","icons/icon.svg?v=301d066888","anleitung/google-drive.html?v=6aadbdc4e9","anleitung/onedrive.html?v=6e06b088dc","teile-index.js?v=14ea5a9df5"];
 const OPT = ["data/katalog/dsb.js?v=86efd0b0e8","data/katalog/bds-sp.js?v=a659500352","data/katalog/bds-sc.js?v=5c7335417b","data/katalog/bds-w.js?v=877970581d"];
 const SHELL = ['./', 'index.html'];
 
@@ -51,8 +51,34 @@ self.addEventListener('activate', (e) => {
   })());
 });
 
+// Teilen-Funktion des Handys („Teilen mit › Schießbuch“): die empfangene Datei wird kurz zwischengespeichert und danach in der App
+// zum Einspielen angeboten. Nichts verlässt das Gerät. Eigener Speicher, damit das Aufräumen oben ihn nicht erfasst.
+const TEILEN = 'sb-teilen';
+const TEILEN_MAX = 25 * 1024 * 1024;
+async function teilenAnnehmen(req) {
+  try {
+    const fd = await req.formData();
+    const c = await caches.open(TEILEN);
+    for (const k of await c.keys()) await c.delete(k);
+    let n = 0, zu = false;
+    for (const v of fd.getAll('datei')) {
+      if (!v || typeof v === 'string' || !v.size) continue;
+      if (v.size > TEILEN_MAX) { zu = true; continue; }
+      await c.put('teilen/' + n, new Response(v, { headers: { 'X-Name': encodeURIComponent(v.name || 'datei'), 'X-Zeit': String(Date.now()), 'Content-Type': v.type || 'application/octet-stream' } }));
+      n++;
+    }
+    return Response.redirect(new URL('./index.html#/teilen' + (n ? '' : (zu ? '?fehler=gross' : '?fehler=leer')), self.location).href, 303);
+  } catch (err) {
+    return Response.redirect(new URL('./index.html#/teilen?fehler=lesen', self.location).href, 303);
+  }
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
+  if (req.method === 'POST' && new URL(req.url).origin === self.location.origin && /\/index\.html$/.test(new URL(req.url).pathname) && new URL(req.url).searchParams.has('teilen')) {
+    e.respondWith(teilenAnnehmen(req));
+    return;
+  }
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // Fremdadressen (Sync) nie abfangen

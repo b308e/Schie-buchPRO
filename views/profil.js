@@ -45,14 +45,18 @@
     main.append(
       h('h3', null, t('Schütze')),
       h('div', { class: 'zwei' }, ui.field(t('Name'), inp(P, 'name', { autocomplete: 'family-name' })), ui.field(t('Vorname'), inp(P, 'vorname', { autocomplete: 'given-name' }))),
-      ui.field(t('Straße und Hausnummer'), inp(P, 'strasse', { autocomplete: 'street-address' })),
-      h('div', { class: 'zwei', style: { gridTemplateColumns: '1fr 2fr' } }, ui.field(t('PLZ'), inp(P, 'plz', { inputmode: 'numeric', autocomplete: 'postal-code' })), ui.field(t('Ort'), inp(P, 'ort', { autocomplete: 'address-level2' }))),
+      ...(SB.komfort() ? [
+        ui.field(t('Straße und Hausnummer'), inp(P, 'strasse', { autocomplete: 'street-address' })),
+        h('div', { class: 'zwei', style: { gridTemplateColumns: '1fr 2fr' } }, ui.field(t('PLZ'), inp(P, 'plz', { inputmode: 'numeric', autocomplete: 'postal-code' })), ui.field(t('Ort'), inp(P, 'ort', { autocomplete: 'address-level2' })))] : []),
       h('div', { class: 'f' }, h('span', null, t('Mitgliedsnummern je Verband')), paare(P.mitgliedschaften, t('Mitgliedsnummer'))),
-      h('h3', null, t('Waffenbesitzkarten')),
-      h('div', { class: 'hilfe', style: { marginBottom: '8px' } }, t('Optional. Bei jeder Waffe wählst du eine dieser Karten aus. Nummer und Behörde erscheinen im Waffenüberlassungsschein.')),
-      wbkListe(),
-      h('h3', null, t('Sachkundenachweis')),
-      sachkunde(P),
+      ...(SB.komfort() ? [
+        h('h3', null, t('Waffenbesitzkarten')),
+        h('div', { class: 'hilfe', style: { marginBottom: '8px' } }, t('Optional. Bei jeder Waffe wählst du eine dieser Karten aus. Nummer und Behörde erscheinen im Waffenüberlassungsschein.')),
+        wbkListe(),
+        h('h3', null, t('Sachkundenachweis')),
+        sachkunde(P)] : [
+        h('div', { class: 'hinweis' }, t('Adresse, Waffenbesitzkarten und Sachkundenachweis erscheinen, sobald die Komfortfunktionen eingeschaltet sind (Menü › Komfortfunktionen).'), ' ',
+          h('button', { class: 'btn klein', type: 'button', onclick: () => ui.go('komfort') }, t('Komfortfunktionen')))]),
 
       h('h3', null, t('Heimatverein')),
       ui.field(t('Vereinsname'), inp(V, 'name')),
@@ -112,4 +116,45 @@
     draw();
     return h('div', null, box, h('div', { class: 'hinweis' }, t('Fotos werden auf max. 1600 px verkleinert (JPEG), PDFs bis 4 MB unverändert gespeichert. Das Dokument liegt nur auf diesem Gerät, wird nicht gedruckt oder an die Vereinssoftware gesendet und ist nicht im JSON-Backup enthalten – bitte separat herunterladen und sichern.')));
   }
+
+  // ---------- Komfortfunktionen ----------
+  const KOMFORT_PUNKTE = () => [
+    t('Nachweise: Schießbuch, Besitznachweis, Wettkampfnachweis und Waffenüberlassungsschein (Leihschein) als Ausdruck'),
+    t('Quartals-Erinnerung im Schießbuch (Besitznachweis für WBK-Waffen)'),
+    t('Adresse, Waffenbesitzkarten und Sachkundenachweis im Profil')];
+  SB.setKomfort = function (an) {
+    SB.state.settings.komfort = !!an;
+    SB.persist();
+    ui.refresh();
+  };
+  SB.views.komfort = function (main) {
+    const an = SB.komfort();
+    main.append(
+      h('p', null, t('Die App kommt ohne diese Zusatzfunktionen aus: Waffen, Schießbuch, Disziplinen, Statistik, Backup und die Anbindung an die Vereinssoftware bleiben immer verfügbar.')),
+      h('h3', null, t('Zusätzlich enthalten')),
+      h('ul', null, ...KOMFORT_PUNKTE().map((x) => h('li', null, x))),
+      h('div', { class: 'f' }, h('span', null, t('Komfortfunktionen')),
+        ui.seg([[false, t('Aus')], [true, t('Ein')]], an, (v) => { SB.setKomfort(v); })),
+      h('div', { class: 'hilfe' }, t('Ausschalten blendet nur aus – bereits eingegebene Daten (Adresse, Waffenbesitzkarten, Sachkundenachweis) bleiben erhalten und erscheinen wieder, wenn du sie einschaltest.')));
+  };
+  // Beim ersten Start fragen; bei vorhandenen Daten (Update) bleibt alles wie gewohnt eingeschaltet
+  SB.komfortPruefen = function () {
+    const S = SB.state.settings, P = SB.state.profile;
+    if (S.komfort === true || S.komfort === false) return;
+    const hat = (SB.state.eintraege || []).length || (SB.state.waffen || []).length || P.name || P.vorname || P.sachkunde || P.strasse || P.plz || P.ort ||
+      (P.wbks || []).length || (P.mitgliedschaften || []).some((m) => m && (m.nummer || m.nr));
+    if (hat) { S.komfort = true; SB.persist(); return; }
+    if (SB.komfortFrageOffen) return;
+    SB.komfortFrageOffen = true;
+    let fertig = false;
+    const sh = ui.sheet({ title: t('Komfortfunktionen'), klein: true, onClose: () => { SB.komfortFrageOffen = false; if (!fertig) { S.komfort = false; SB.persist(); ui.refresh(); } } });
+    const wahl = (v) => { fertig = true; S.komfort = v; SB.persist(); sh.close(true); ui.refresh(); };
+    sh.body.append(h('div', null,
+      h('p', null, t('Soll die App auch die Zusatzfunktionen anbieten?')),
+      h('ul', null, ...KOMFORT_PUNKTE().map((x) => h('li', null, x))),
+      h('p', { class: 'muted', style: { fontSize: '14px' } }, t('Das lässt sich jederzeit im Menü unter „Komfortfunktionen“ ändern.')),
+      h('div', { class: 'btnzeile voll' },
+        h('button', { class: 'btn', type: 'button', onclick: () => wahl(true) }, t('Ja, einschalten')),
+        h('button', { class: 'btn sek', type: 'button', onclick: () => wahl(false) }, t('Nein, schlank bleiben')))));
+  };
 })();

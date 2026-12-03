@@ -40,6 +40,8 @@
   boot.then((res) => {
     SB.bootDone = true;
     if (gezeichnet) ui.refresh(); else zeichne();
+    if (SB.komfortPruefen) SB.komfortPruefen();
+    if (SB.teilenAufraeumen) SB.teilenAufraeumen();
     if (SB.loadError) ui.toast(t('Die gespeicherten Daten waren beschädigt. Eine Kopie wurde gesichert, die App startet leer.'), true);
     else if (SB.storageBlocked) ui.toast(t('Der Browser blockiert den Speicher – Daten gehen beim Schließen verloren.'), true);
     else meldungen(res);

@@ -3,6 +3,16 @@
   'use strict';
   window.SB = window.SB || {};
   SB.VERLAUF = [
+    { v: '0.23', datum: '2026-12-03',
+      de: ['Neu: Komfortfunktionen (Menü). Ausgeschaltet bleibt die App schlank; eingeschaltet erscheinen Nachweise (inkl. Leihschein), Quartals-Erinnerung sowie Adresse, Waffenbesitzkarten und Sachkundenachweis im Profil. Beim ersten Start wird gefragt; bei vorhandenen Daten bleibt alles eingeschaltet. Ausschalten löscht nichts.',
+        'Neu: Backup-Dateien lassen sich über die Teilen-Funktion des Handys direkt an die App senden (z. B. aus WhatsApp) und dort einspielen. Funktioniert nur, wenn die App auf Android (Chrome/Edge) installiert ist; zum Aktivieren die App einmal neu installieren.'],
+      en: ['New: comfort features (menu). Switched off, the app stays lean; switched on, it shows records (incl. loan form), the quarterly reminder and address, firearm licences and proof of expertise in the profile. You are asked at first start; with existing data everything stays on. Switching off deletes nothing.',
+        'New: backup files can be sent straight to the app via the phone’s share function (e.g. from WhatsApp) and imported there. Works only if the app is installed on Android (Chrome/Edge); reinstall the app once to activate it.'] },
+    { v: '0.22', datum: '2026-12-03',
+      de: ['Backup-Hinweis in der Übersicht erscheint nicht mehr beim Appstart und höchstens einmal je Sitzung.',
+        'Neuer Menüpunkt „App teilen“: sendet den Link zur App über die Teilen-Funktion des Handys (erscheint nur, wenn die App über eine Internetadresse ausgeliefert wird).'],
+      en: ['The backup hint on the overview no longer appears at app start and at most once per session.',
+        'New menu item “Share app”: sends the link to the app via the share function of the phone (only shown if the app is served from a web address).'] },
     { v: '0.21', datum: '2026-12-03',
       de: ['Erfassung ohne angelegte Waffe: Auswahl „Ohne Waffe: Kurzwaffe/Langwaffe“.',
         '„Waffe anlegen“ steht als Symbol (Waffe mit +) neben der Waffenauswahl in einer Zeile.',

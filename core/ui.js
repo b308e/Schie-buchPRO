@@ -123,11 +123,16 @@
     sync: { title: 'Vereinssoftware', back: true },
     info: { title: 'Info', back: true },
     versionen: { title: 'Versionsverlauf', back: true },
+    komfort: { title: 'Komfortfunktionen', back: true },
+    teilen: { title: 'Datei empfangen', back: true },
   };
+  // Komfortfunktionen (Nachweise, Quartals-Erinnerung, Adresse/WBK/Sachkunde im Profil): nur bei ausdrücklicher Wahl
+  SB.komfort = () => !!(SB.state && SB.state.settings && SB.state.settings.komfort === true);
   const TABS = [['buch', 'Schießbuch', 'buch'], ['waffen', 'Waffen', 'waffe'], ['disz', 'Disziplinen', 'ziel'], ['stat', 'Statistik', 'stat'], ['nachweise', 'Nachweise', 'druck']];
 
   ui.current = () => {
     const r = (location.hash || '').replace(/^#\/?/, '').split('?')[0];
+    if (r === 'nachweise' && !SB.komfort()) return 'buch';
     return ROUTES[r] ? r : 'buch';
   };
   ui.go = (r) => { location.hash = '#/' + r; };
@@ -148,7 +153,7 @@
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('Menü'), onclick: ui.openMenu }, SB.icon('menu'))
     );
     const tabs = h('nav', { class: 'tabs', 'aria-label': t('Hauptnavigation') },
-      TABS.map((x) => h('a', { href: '#/' + x[0], 'aria-current': cfg.tab === x[0] ? 'page' : null }, SB.icon(x[2]), h('span', null, t(x[1])))));
+      TABS.filter((x) => x[0] !== 'nachweise' || SB.komfort()).map((x) => h('a', { href: '#/' + x[0], 'aria-current': cfg.tab === x[0] ? 'page' : null }, SB.icon(x[2]), h('span', null, t(x[1])))));
     const band = window.SB_TEST ? h('div', { class: 'testband', role: 'note' }, t('TESTVERSION – Beispieldaten, nicht für den Einsatz')) : null;
     app.replaceChildren(...[band, kopf, main, tabs].filter(Boolean));
     document.title = r === 'buch' ? t('Schießbuch') : t(cfg.title) + ' – ' + t('Schießbuch');
@@ -182,6 +187,18 @@
     if (m) m.content = th === 'light' ? '#171B1F' : '#171B1F';
   };
 
+  // App teilen: Link zur App über die Teilen-Funktion des Geräts (nur bei Auslieferung über http/https, nicht als lokale Datei)
+  const appUrl = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+  ui.appTeilenMoeglich = () => /^https?:$/.test(location.protocol) && !/^(localhost|127\.|\[::1\])/.test(location.hostname);
+  ui.appTeilen = async function () {
+    const data = { title: t('Schießbuch'), text: t('Digitales Schießbuch für Sportschützen – läuft offline im Browser.'), url: appUrl() };
+    try {
+      if (navigator.share) { await navigator.share(data); return; }
+      await navigator.clipboard.writeText(data.url);
+      ui.toast(t('Link kopiert.'));
+    } catch (e) { if (!e || e.name !== 'AbortError') ui.toast(t('Teilen nicht möglich.'), true); }
+  };
+
   ui.openMenu = function () {
     const sh = ui.sheet({ title: t('Menü'), klein: true });
     const item = (icon, label, fn) => h('button', { type: 'button', onclick: () => { sh.close(true); fn(); } }, SB.icon(icon), label);
@@ -190,8 +207,10 @@
       item('ziel', t('Verbände & Kataloge'), () => ui.go('teile')),
       item('backup', t('Backup & Austausch'), () => ui.go('backup')),
       item('sync', t('Vereinssoftware (Sync)'), () => ui.go('sync')),
+      item('stern', t('Komfortfunktionen'), () => ui.go('komfort')),
       item('info', t('Info & Hilfe'), () => ui.go('info')),
       item('uhr', t('Versionsverlauf'), () => ui.go('versionen')),
+      ui.appTeilenMoeglich() ? item('teilen', t('App teilen'), () => ui.appTeilen()) : null,
       ui.installAvailable() ? item('install', t('App installieren'), () => ui.install()) : null,
       h('div', { style: { padding: '14px 4px 4px' } },
         h('div', { class: 'f' }, h('span', null, t('Sprache')),

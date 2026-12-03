@@ -35,7 +35,7 @@
         t('Cache leeren, die App deinstallieren oder das Gerät wechseln löscht sie. Sichere deshalb regelmäßig ein Backup (Menü › Backup & Austausch).'), ' ',
         h('button', { class: 'btn klein', type: 'button', onclick: () => { SB.state.meta.backupHinweis = SB.nowIso(); SB.persist(); ui.refresh(); } }, t('Verstanden'))));
     }
-    const ql = SB.quartalLuecken();
+    const ql = SB.komfort() ? SB.quartalLuecken() : { arten: [] };
     ql.arten.forEach((art) => out.push(h('div', { class: 'hinweis quartal-erinnerung' },
       t('Im laufenden Quartal fehlt noch ein Schießtermin mit einer {a} (Besitznachweis). Das Quartal endet am {d}.', { a: art === 'KW' ? t('Kurzwaffe') : t('Langwaffe'), d: SB.fmtDate(ql.ende) }))));
     return out;
@@ -99,10 +99,14 @@
     filt.querySelectorAll('select').forEach((s) => s.classList.add('inp'));
     const days = SB.state.meta.lastBackup ? (Date.now() - Date.parse(SB.state.meta.lastBackup)) / 864e5 : Infinity;
     const bTage = +SB.state.settings.backupTage || 0; // 0 = Erinnerung aus
+    // Hinweis: nicht beim Appstart, danach höchstens einmal je Sitzung (bis die App neu geladen wird)
+    const sit = SB.sitzung || (SB.sitzung = { start: false, hinweis: false });
+    let zeigeHinweis = false;
+    if (!sit.start) sit.start = true; else if (!sit.hinweis) { zeigeHinweis = true; }
     main.append(
       h('div', { class: 'suche' }, SB.icon('suche'), h('input', { type: 'search', class: 'inp', placeholder: t('Suchen (Disziplin, Waffe, Ort …)'), 'aria-label': t('Suche'), value: f.q, oninput: (e) => { f.q = e.target.value; draw(); } })),
       filt,
-      all.length >= 5 && bTage > 0 && days > bTage ? h('div', { class: 'hinweis backup-erinnerung' }, t('Deine Daten liegen nur auf diesem Gerät. Erstelle ab und zu ein Backup.'), ' ', h('button', { class: 'btn klein', type: 'button', onclick: () => ui.go('backup') }, t('Jetzt sichern'))) : null,
+      all.length >= 5 && bTage > 0 && days > bTage && zeigeHinweis && (sit.hinweis = true) ? h('div', { class: 'hinweis backup-erinnerung' }, t('Deine Daten liegen nur auf diesem Gerät. Erstelle ab und zu ein Backup.'), ' ', h('button', { class: 'btn klein', type: 'button', onclick: () => ui.go('backup') }, t('Jetzt sichern'))) : null,
       box);
     draw();
   };
