@@ -1,0 +1,2 @@
+// Platzhalter – der Katalog ist in dieser Ausgabe nicht enthalten.
+SB.teile.add({"key": "BDS-W", "verband": "BDS", "teil": "W", "kurz": "BDS-W", "name": "BDS-W – Western (Platzhalter)", "stand": "", "quelle": "Platzhalter: Der Katalog ist in dieser Ausgabe nicht enthalten und lässt sich über Verbände & Kataloge › Schaltfläche „Disziplinlisten“ einspielen.", "standard": false, "pos": 40, "daten": [], "platzhalter": true});

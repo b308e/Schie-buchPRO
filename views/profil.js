@@ -39,6 +39,33 @@
     return box;
   }
 
+  // Je Verband eine Zeile: Verband, eigene Mitgliedsnummer, Vereinsnummer (zwei Listen, nach Verbandsname zusammengeführt)
+  function verbandZeilen(P, V) {
+    const box = h('div');
+    const key = (s) => String(s || '').trim().toUpperCase();
+    const find = (arr, k) => arr.find((m) => key(m.verband) === k);
+    const draw = () => {
+      const keys = [];
+      P.mitgliedschaften.concat(V.verbaende).forEach((m) => { const k = key(m.verband); if (keys.indexOf(k) < 0) keys.push(k); });
+      box.replaceChildren(
+        h('div', { class: 'reihe4 kopfzeile' }, h('span', null, t('Verband')), h('span', null, t('Mitgliedsnummer')), h('span', null, t('Vereinsnummer')), h('span')),
+        ...keys.map((k0) => {
+          let k = k0, m = find(P.mitgliedschaften, k), v = find(V.verbaende, k);
+          const holen = (arr, cur) => { if (cur) return cur; const o = { verband: k, nr: '' }; arr.push(o); return o; };
+          return h('div', { class: 'reihe4' },
+            ui.text(k, (x) => { const n = key(x); k = n; [m, v].forEach((o) => { if (o) o.verband = n; }); SB.save(); }, { placeholder: t('Verband'), 'aria-label': t('Verband'), autocapitalize: 'characters' }),
+            ui.text(m ? m.nr : '', (x) => { m = holen(P.mitgliedschaften, m); m.nr = x; SB.save(); }, { placeholder: t('Nummer'), 'aria-label': t('Mitgliedsnummer') }),
+            ui.text(v ? v.nr : '', (x) => { v = holen(V.verbaende, v); v.nr = x; SB.save(); }, { placeholder: t('Nummer'), 'aria-label': t('Vereinsnummer') }),
+            h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('Entfernen'), onclick: () => {
+              P.mitgliedschaften = P.mitgliedschaften.filter((o) => key(o.verband) !== k); V.verbaende = V.verbaende.filter((o) => key(o.verband) !== k);
+              SB.save(); draw(); } }, SB.icon('muell')));
+        }),
+        h('button', { class: 'btn sek', type: 'button', onclick: () => { P.mitgliedschaften.push({ verband: '', nr: '' }); SB.save(); draw(); } }, SB.icon('plus'), t('Verband hinzufügen')));
+    };
+    draw();
+    return box;
+  }
+
   // ---------- Profil ----------
   SB.views.profil = function (main) {
     const P = SB.state.profile, V = P.verein, S = SB.state.settings;
@@ -48,7 +75,7 @@
       ...(SB.komfort() ? [
         ui.field(t('Straße und Hausnummer'), inp(P, 'strasse', { autocomplete: 'street-address' })),
         h('div', { class: 'zwei', style: { gridTemplateColumns: '1fr 2fr' } }, ui.field(t('PLZ'), inp(P, 'plz', { inputmode: 'numeric', autocomplete: 'postal-code' })), ui.field(t('Ort'), inp(P, 'ort', { autocomplete: 'address-level2' })))] : []),
-      h('div', { class: 'f' }, h('span', null, t('Mitgliedsnummern je Verband')), paare(P.mitgliedschaften, t('Mitgliedsnummer'))),
+      h('div', { class: 'f' }, h('span', null, t('Verbände: Mitgliedsnummer und Vereinsnummer')), verbandZeilen(P, V)),
       ...(SB.komfort() ? [
         h('h3', null, t('Waffenbesitzkarten')),
         h('div', { class: 'hilfe', style: { marginBottom: '8px' } }, t('Optional. Bei jeder Waffe wählst du eine dieser Karten aus. Nummer und Behörde erscheinen im Waffenüberlassungsschein.')),
@@ -62,7 +89,6 @@
       ui.field(t('Vereinsname'), inp(V, 'name')),
       ui.field(t('Straße und Hausnummer'), inp(V, 'strasse')),
       h('div', { class: 'zwei', style: { gridTemplateColumns: '1fr 2fr' } }, ui.field(t('PLZ'), inp(V, 'plz', { inputmode: 'numeric' })), ui.field(t('Ort'), inp(V, 'ort'))),
-      h('div', { class: 'f' }, h('span', null, t('Verbandsnummern des Vereins')), paare(V.verbaende, t('Vereinsnummer'))),
       ui.field(t('Standard-Schießstätte'), inp(S, 'defaultOrt', { placeholder: V.name }), t('Wird bei neuen Einträgen vorausgefüllt. Leer = Vereinsname.')),
       h('div', { class: 'f' }, h('span', null, t('Erfassung bei neuen Einträgen')),
         ui.seg([['serien', t('Serien')], ['gesamt', t('Nur Gesamtergebnis')]], S.erfassung === 'gesamt' ? 'gesamt' : 'serien', (v) => { S.erfassung = v; SB.persist(); }),

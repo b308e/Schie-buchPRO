@@ -1,0 +1,2 @@
+// Platzhalter – der Katalog ist in dieser Ausgabe nicht enthalten.
+SB.teile.add({"key": "DSB", "verband": "DSB", "teil": "", "kurz": "DSB", "name": "DSB – Deutscher Schützenbund (Platzhalter)", "stand": "", "quelle": "Platzhalter: Der Katalog ist in dieser Ausgabe nicht enthalten und lässt sich über Verbände & Kataloge › Schaltfläche „Disziplinlisten“ einspielen.", "standard": false, "pos": 10, "daten": [], "platzhalter": true});

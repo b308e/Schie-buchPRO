@@ -3,6 +3,15 @@
   'use strict';
   window.SB = window.SB || {};
   SB.VERLAUF = [
+    { v: '0.24', datum: '2026-12-04',
+      de: ['Profil: Verband, Mitgliedsnummer und Vereinsnummer stehen in einer Zeile.',
+        'Neue Waffe: Kompensator/Griff, Gewicht/Abzug, Lauflänge/Magazinkapazität in einer Zeile („Lauf“ heißt jetzt „Lauflänge“); Kaliber über die ganze Breite.',
+        'Kaliber-Vorschläge nach CIP-Bezeichnungen (Liste bitte prüfen): mit Favoriten-Disziplin nur passende Kaliber, mehrere Kaliber mit „/“ möglich, eigene Eingabe bleibt erlaubt.',
+        'Die Ausgabe enthält nur noch die Basisliste; DSB, BDS-SP, BDS-SC und BDS-W sind Platzhalter und lassen sich über „Disziplinlisten“ einspielen.'],
+      en: ['Profile: association, membership number and club number on one line.',
+        'New firearm: compensator/grip, weight/trigger, barrel length/magazine capacity on one line (“Barrel” is now “Barrel length”); calibre uses the full width.',
+        'Calibre suggestions using CIP designations (please verify the list): with a favourite discipline only matching calibres, several calibres separated by “/”, free input still allowed.',
+        'This release contains only the basic list; DSB, BDS-SP, BDS-SC and BDS-W are placeholders and can be filled via “Disziplinlisten”.'] },
     { v: '0.23', datum: '2026-12-03',
       de: ['Neu: Komfortfunktionen (Menü). Ausgeschaltet bleibt die App schlank; eingeschaltet erscheinen Nachweise (inkl. Leihschein), Quartals-Erinnerung sowie Adresse, Waffenbesitzkarten und Sachkundenachweis im Profil. Beim ersten Start wird gefragt; bei vorhandenen Daten bleibt alles eingeschaltet. Ausschalten löscht nichts.',
         'Neu: Backup-Dateien lassen sich über die Teilen-Funktion des Handys direkt an die App senden (z. B. aus WhatsApp) und dort einspielen. Funktioniert nur, wenn die App auf Android (Chrome/Edge) installiert ist; zum Aktivieren die App einmal neu installieren.'],

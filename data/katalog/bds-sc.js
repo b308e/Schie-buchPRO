@@ -1,0 +1,2 @@
+// Platzhalter – der Katalog ist in dieser Ausgabe nicht enthalten.
+SB.teile.add({"key": "BDS-SC", "verband": "BDS", "teil": "SC", "kurz": "BDS-SC", "name": "BDS-SC – Steel Challenge (Platzhalter)", "stand": "", "quelle": "Platzhalter: Der Katalog ist in dieser Ausgabe nicht enthalten und lässt sich über Verbände & Kataloge › Schaltfläche „Disziplinlisten“ einspielen.", "standard": false, "pos": 30, "daten": [], "platzhalter": true});
