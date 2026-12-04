@@ -123,6 +123,7 @@
     sync: { title: 'Vereinssoftware', back: true },
     info: { title: 'Info', back: true },
     versionen: { title: 'Versionsverlauf', back: true },
+    recht: { title: 'Rechtsgrundlagen', back: true },
     komfort: { title: 'Komfortfunktionen', back: true },
     teilen: { title: 'Datei empfangen', back: true },
   };
@@ -209,6 +210,7 @@
       item('sync', t('Vereinssoftware (Sync)'), () => ui.go('sync')),
       item('stern', t('Komfortfunktionen'), () => ui.go('komfort')),
       item('info', t('Info & Hilfe'), () => ui.go('info')),
+      item('info', t('Rechtsgrundlagen'), () => ui.go('recht')),
       item('uhr', t('Versionsverlauf'), () => ui.go('versionen')),
       ui.appTeilenMoeglich() ? item('teilen', t('App teilen'), () => ui.appTeilen()) : null,
       ui.installAvailable() ? item('install', t('App installieren'), () => ui.install()) : null,

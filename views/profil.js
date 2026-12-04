@@ -71,6 +71,10 @@
     const P = SB.state.profile, V = P.verein, S = SB.state.settings;
     main.append(
       h('h3', null, t('Schütze')),
+      h('label', { class: 'f', style: { display: 'flex', gap: '10px', alignItems: 'center' } },
+        h('input', { type: 'checkbox', style: { width: '22px', height: '22px', minHeight: 0 }, checked: !!P.titelAn, onchange: (e) => { P.titelAn = e.target.checked; if (!P.titelAn) P.titel = ''; SB.persist(); ui.refresh(); } }),
+        h('span', { style: { margin: 0, color: 'var(--ink)' } }, t('Titel führen (z. B. Dr.)'))),
+      P.titelAn ? ui.field(t('Titel'), inp(P, 'titel', { placeholder: 'Dr.', autocomplete: 'honorific-prefix' })) : null,
       h('div', { class: 'zwei' }, ui.field(t('Name'), inp(P, 'name', { autocomplete: 'family-name' })), ui.field(t('Vorname'), inp(P, 'vorname', { autocomplete: 'given-name' }))),
       ...(SB.komfort() ? [
         ui.field(t('Straße und Hausnummer'), inp(P, 'strasse', { autocomplete: 'street-address' })),
@@ -89,7 +93,10 @@
       ui.field(t('Vereinsname'), inp(V, 'name')),
       ui.field(t('Straße und Hausnummer'), inp(V, 'strasse')),
       h('div', { class: 'zwei', style: { gridTemplateColumns: '1fr 2fr' } }, ui.field(t('PLZ'), inp(V, 'plz', { inputmode: 'numeric' })), ui.field(t('Ort'), inp(V, 'ort'))),
-      ui.field(t('Standard-Schießstätte'), inp(S, 'defaultOrt', { placeholder: V.name }), t('Wird bei neuen Einträgen vorausgefüllt. Leer = Vereinsname.')),
+      h('label', { class: 'f', style: { display: 'flex', gap: '10px', alignItems: 'center' } },
+        h('input', { type: 'checkbox', style: { width: '22px', height: '22px', minHeight: 0 }, checked: !S.ortAbw && !S.defaultOrt, onchange: (e) => { S.ortAbw = !e.target.checked; if (e.target.checked) S.defaultOrt = ''; SB.persist(); ui.refresh(); } }),
+        h('span', { style: { margin: 0, color: 'var(--ink)' } }, t('Der Heimatverein ist meine Standard-Schießstätte'))),
+      S.ortAbw || S.defaultOrt ? ui.field(t('Abweichende Standard-Schießstätte'), inp(S, 'defaultOrt', { placeholder: V.name }), t('Wird bei neuen Einträgen vorausgefüllt.')) : null,
       h('div', { class: 'f' }, h('span', null, t('Erfassung bei neuen Einträgen')),
         ui.seg([['serien', t('Serien')], ['gesamt', t('Nur Gesamtergebnis')]], S.erfassung === 'gesamt' ? 'gesamt' : 'serien', (v) => { S.erfassung = v; SB.persist(); }),
         h('div', { class: 'hilfe' }, t('Voreinstellung für neue Einträge. Im Eintrag lässt sie sich jederzeit ändern.'))),

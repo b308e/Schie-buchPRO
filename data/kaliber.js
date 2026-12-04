@@ -1,6 +1,7 @@
 /* Kaliberliste für die Autovervollständigung (Waffe anlegen).
    Bezeichnungen nach den CIP-Maßtafeln (Handfeuerwaffen, Patronen für Pistolen, Revolver und Büchsen), dazu Luftdruck- und Vorderlader-Kaliber.
-   HINWEIS: aus dem Fachwissen zusammengestellt, NICHT gegen die aktuelle CIP-Tafel abgeglichen – bitte prüfen.
+   HINWEIS: aus dem Fachwissen zusammengestellt. Stichprobe gegen die CIP-Tafel IV (Pistolen- und Revolverpatronen, Dezember 2026): Namen und Schreibweisen stimmen überein, ein vollständiger Abgleich aller Tafeln steht aus.
+   Die Reihenfolge der Vorschläge folgt der Verbreitung (siehe RANG).
    Eintrag: [Bezeichnung, Nennmaß mm, Klasse, Waffenart ('' = beide), Suchbegriffe]
    Klassen: luft, kk (Randfeuer .22), gk (Zentralfeuer), vl (Vorderlader), flinte (Schrot) */
 (function () {
@@ -88,6 +89,18 @@
     ['.410/76 (Flinte)', 10.4, 'flinte', 'LW', '410 76 flinte schrot'],
   ].map((x) => ({ name: x[0], mm: x[1], klasse: x[2], art: x[3], such: norm(x[0] + ' ' + x[4]) }));
 
+  // Rangfolge nach Verbreitung im deutschen Sportschießen (häufigste zuerst), getrennt für Kurz- und Langwaffen.
+  // Grundlage: Kaliberbereiche der Sportordnungen (DSB/BDS), gängige Sportwaffen und Munitionsangebot. Es gibt keine amtliche Statistik; Einschätzung, bitte prüfen.
+  // Nicht genannte Kaliber folgen in der Reihenfolge der Liste.
+  const RANG = {
+    KW: ['.22 lr (5,6 mm)', '4,5 mm (.177) Diabolo', '9 mm Luger (9x19)', '.45 ACP', '.357 Magnum', '.38 Special', '.40 S&W', '.44 Remington Magnum', '.32 S&W Long', '7,65 mm Browning (.32 ACP)',
+      '.45 Colt', '.38 Super Auto', '9x21 IMI', '.44 S&W Special', '10 mm Auto', '.357 SIG', '.380 ACP (9 mm kurz, 9x17)', '.22 Short', '9x18 Makarov', '.22 WMR (.22 Win. Mag.)', '5,5 mm (.22) Luftdruck'],
+    LW: ['.22 lr (5,6 mm)', '4,5 mm (.177) Diabolo', '.308 Winchester (7,62x51)', '.223 Remington (5,56x45)', '6,5 Creedmoor', '.30-06 Springfield', '8x57 IS (7,92x57)', '7x64', '9 mm Luger (9x19)', '.357 Magnum',
+      '.44 Remington Magnum', '.45 Colt', '.38 Special', '7,62x39', '.243 Winchester', '6,5x55 SE', '7x57', '.45-70 Government', '12/70 (Flinte)', '7,5x55 Schmidt-Rubin (GP 11)', '9,3x62', '.300 Winchester Magnum',
+      '.338 Lapua Magnum', '7,62x54 R', '4,65 mm Zimmerstutzen (.185)', '5,5 mm (.22) Luftdruck'],
+  };
+  const rangVon = (k, art) => { const r = RANG[art === 'LW' ? 'LW' : 'KW']; const i = r.indexOf(k.name); return i >= 0 ? i : 100 + L.indexOf(k); };
+
   function norm(s) { return String(s || '').toLowerCase().replace(/,/g, '.').replace(/[^a-z0-9äöüß.\-/ ]/g, ' ').replace(/\s+/g, ' ').trim(); }
   const kompakt = (s) => norm(s).replace(/[\s.\-/]/g, '');
 
@@ -120,12 +133,12 @@
   };
 
   // Treffer zu einer Eingabe (letzter Teil nach / ; +)
-  K.suche = function (q, liste) {
+  K.suche = function (q, liste, art) {
     const a = norm(q), b = kompakt(q);
-    if (!a) return liste.slice();
+    if (!a) return liste.slice().sort((x, y) => rangVon(x, art) - rangVon(y, art));
     const treffer = liste.filter((k) => k.such.indexOf(a) >= 0 || kompakt(k.such).indexOf(b) >= 0);
     const anfang = (k) => (norm(k.name).indexOf(a) === 0 || kompakt(k.name).indexOf(b) === 0 ? 0 : 1);
-    return treffer.map((k, i) => [anfang(k), i, k]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map((x) => x[2]);
+    return treffer.map((k) => [anfang(k), rangVon(k, art), k]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map((x) => x[2]);
   };
 
   // Eingabefeld mit Vorschlägen: w = Waffe (kaliber, art, favDisz), set(wert) speichert
@@ -141,7 +154,7 @@
       const d = w.favDisz && !alle ? SB.disc.get(w.favDisz) : null;
       const r = K.fuer(d, w.art);
       const tf = teile();
-      const tr = K.suche(tf.last.trim(), r.liste);
+      const tr = K.suche(tf.last.trim(), r.liste, w.art);
       list.replaceChildren(...tr.slice(0, 40).map((k) => h('button', { class: 'kal-opt', type: 'button', role: 'option',
         onpointerdown: (ev) => ev.preventDefault(),
         onclick: () => { inp.value = tf.vor + k.name; set(inp.value); list.hidden = true; } }, k.name)));
@@ -159,6 +172,7 @@
     box.append(inp, list);
     const out = h('div', null, box, info);
     zeige();
+    out.neu = () => { list.hidden = true; zeige(); };
     return out;
   };
 })();

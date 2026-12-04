@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const SB = (window.SB = window.SB || {});
-  SB.VERSION = '0.24';
+  SB.VERSION = '0.26';
   SB.lang = 'de';
   SB.EN = SB.EN || {};
 

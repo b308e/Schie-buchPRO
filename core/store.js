@@ -118,7 +118,12 @@
     // Gewicht der montierten Anbauteile; der Gewehrriemen wird nicht mitgewogen (L 14.03, A 8.01)
     zubGewicht: (w) => SB.waffen.zub(w).reduce((a, z) => a + (z.montiert !== false && z.typ !== 'riemen' && +z.gewicht > 0 ? +z.gewicht : 0), 0),
     // Bauart (Steel Challenge u. a.): Pistole mit montiertem Anschlagschaft gilt als eigene Bauart „pistole-as“ (Langwaffe)
-    bauartArten: () => [['', t('— nicht angegeben —')], ['pistole', t('Pistole (halbautomatisch)')], ['revolver', t('Revolver (Double Action)')], ['revolver-sa', t('Revolver (nur Single Action)')], ['selbstlader', t('Selbstlader (Büchse/Flinte)')], ['repetierer', t('Repetierer (Kammer, Unterhebel, Vorderschaft)')], ['einzellader', t('Einzellader / Kipplauf')], ['sonst', t('Sonstige')]],
+    bauartArten: (art) => {
+      const a = { pistole: ['pistole', t('Pistole (halbautomatisch)')], revolver: ['revolver', t('Revolver (Double Action)')], 'revolver-sa': ['revolver-sa', t('Revolver (nur Single Action)')],
+        selbstlader: ['selbstlader', t('Selbstlader (Büchse/Flinte)')], repetierer: ['repetierer', t('Repetierer (Kammer, Unterhebel, Vorderschaft)')], einzellader: ['einzellader', t('Einzellader / Kipplauf')], sonst: ['sonst', t('Sonstige')] };
+      const keys = art === 'KW' ? ['pistole', 'revolver', 'revolver-sa', 'einzellader', 'sonst'] : art === 'LW' ? ['selbstlader', 'repetierer', 'einzellader', 'sonst'] : Object.keys(a);
+      return [['', t('— nicht angegeben —')]].concat(keys.map((k) => a[k]));
+    },
     bauartName: (b) => ({ pistole: t('halbautomatische Pistole'), revolver: t('Double-Action-Revolver'), 'revolver-sa': t('Revolver (nur Single Action)'), 'pistole-as': t('Pistole mit Anschlagschaft'), selbstlader: t('halbautomatische Büchse'), repetierer: t('Repetierbüchse'), einzellader: t('Einzellader'), sonst: t('sonstige Bauart') }[b] || b),
     bauartEff: (w) => { const b = w && w.bauart; if (!b) return ''; return b === 'pistole' && SB.waffen.zubHat(w, 'anschlagschaft') ? 'pistole-as' : b; },
     usedBy: (id) => SB.state.eintraege.filter((e) => e.waffeId === id).length,

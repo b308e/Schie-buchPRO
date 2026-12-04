@@ -24,6 +24,11 @@
         li(t('Armbrust- und Bogendisziplinen sind nicht enthalten; eigene Disziplinen lassen sich jederzeit anlegen.')),
         li(t('Die Nachweise sind Nachbildungen im Aufbau der WSV-Vordrucke. Ob Verein oder Behörde die digitale Unterschrift akzeptieren, entscheiden sie selbst – im Zweifel ausdrucken und handschriftlich unterschreiben lassen.')),
         li(t('Die App ersetzt keine Rechtsberatung.'))),
+      h('h3', null, t('Datensicherung')),
+      h('p', null, t('Alle Daten liegen nur auf diesem Gerät. Geht das Gerät verloren oder löscht der Browser seine Daten, sind die Einträge weg. Bitte regelmäßig ein Backup erstellen (Menü › Backup & Austausch).')),
+      h('p', null, t('Eine Anbindung an Clubshot, die Vereinssoftware, ist über die Vereinssoftware-Funktion möglich. Mehr dazu:'), ' ', h('a', { href: 'https://demo.myclubshot.de/', target: '_blank', rel: 'noopener' }, 'demo.myclubshot.de')),
+      h('h3', null, t('Komfortfunktionen')),
+      h('p', null, t('Nachweise, Adresse, Waffenbesitzkarten und Sachkunde sind nur sichtbar, wenn die Komfortfunktionen eingeschaltet sind.'), ' ', h('button', { class: 'btn klein', type: 'button', onclick: () => ui.go('komfort') }, t('Komfortfunktionen'))),
       h('h3', null, t('Speicherstatus')),
       h('div', { class: 'status', id: 'persistStatus' }, '…')));
     if (navigator.storage && navigator.storage.persisted) {

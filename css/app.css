@@ -338,3 +338,5 @@ h3.mit-info{display:flex;align-items:center;gap:8px}
 .kal-liste{position:absolute;left:0;right:0;top:100%;z-index:30;max-height:240px;overflow:auto;background:var(--papier,#fff);border:1px solid var(--linie,#ccc);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.18);margin-top:2px}
 .kal-opt{display:block;width:100%;text-align:left;padding:11px 12px;min-height:44px;background:none;border:0;border-bottom:1px solid var(--linie,#ddd);font:inherit;color:var(--ink,#111)}
 .kal-opt:last-child{border-bottom:0}
+details.notizen summary{cursor:pointer;font-weight:700;font-size:17px;margin:18px 0 8px}
+.wd-zeile{align-items:start}.wd-zeile .waffe-neu{padding:0 6px}.wd-zeile select{font-size:15px}

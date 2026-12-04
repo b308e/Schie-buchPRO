@@ -158,7 +158,7 @@
   // ---------- gemeinsame Bausteine ----------
   function profil() {
     const P = SB.state.profile;
-    const name = [P.name, P.vorname].filter(Boolean).join(', ');
+    const name = [(P.titel ? P.titel + ' ' : '') + (P.name || ''), P.vorname].filter(Boolean).join(', ');
     const v = P.verein;
     const wsv = (v.verbaende || []).find((x) => /wsv/i.test(x.verband)) || (v.verbaende || [])[0] || {};
     return { name, verein: (wsv.nr ? wsv.nr + ', ' : '') + (v.name || ''), v, P };
@@ -239,7 +239,7 @@
         '<h1>' + esc(t('Waffenüberlassungsschein')) + '</h1>' +
         '<div class="ue-unter">' + esc(t('Vorübergehende Überlassung erlaubnispflichtiger Schusswaffen im Rahmen des § 12 Abs. 1 Ziffer {z} Waffengesetz (WaffG)', { z: zf })) + '</div>' +
         '<h2>' + esc(t('Der Berechtigte/Waffenbesitzkarteninhaber (Überlasser)')) + '</h2>' +
-        zeile(t('Name, Vorname'), [P.name, P.vorname].filter(Boolean).join(', ')) + zeile(t('Straße'), P.strasse) + zeile(t('PLZ/Ort'), [P.plz, P.ort].filter(Boolean).join(' ')) +
+        zeile(t('Name, Vorname'), [(P.titel ? P.titel + ' ' : '') + (P.name || ''), P.vorname].filter(Boolean).join(', ')) + zeile(t('Straße'), P.strasse) + zeile(t('PLZ/Ort'), [P.plz, P.ort].filter(Boolean).join(' ')) +
         '<p class="ue-text">' + esc(t('überlässt dem Waffenbesitzkarteninhaber/sonstigen Berechtigten (Empfänger)')) + '</p>' +
         zeile(t('Name, Vorname'), E.name) + zeile(t('Straße'), E.strasse) + zeile(t('PLZ/Ort'), E.ort) +
         '<p class="ue-text">' + esc(t('die nachfolgend aufgeführten Schusswaffen einschließlich der dazugehörigen Munition')) + '</p>' +

@@ -68,7 +68,7 @@
         sentAt: SB.nowIso(),
         app: 'Schießbuch PWA ' + SB.VERSION,
         schuetze: {
-          name: P.name, vorname: P.vorname,
+          name: P.name, vorname: P.vorname, titel: P.titel || '',
           anschrift: { strasse: P.strasse, plz: P.plz, ort: P.ort },
           mitgliedschaften: (P.mitgliedschaften || []).filter((m) => m.nr).map((m) => ({ verband: m.verband, nr: m.nr })),
         },

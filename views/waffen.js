@@ -142,15 +142,22 @@
         h('div', { class: 'hilfe' }, t('Optional. Bei einem neuen Eintrag mit dieser Waffe wird diese Disziplin automatisch eingetragen. Ohne Angabe wird die zuletzt mit dieser Waffe geschossene Disziplin vorgeschlagen.'))));
     };
     drawFav();
+    const bauartBox = h('div');
+    const drawBauart = () => {
+      if (w.bauart && SB.waffen.bauartArten(w.art).every((x) => x[0] !== w.bauart)) w.bauart = '';
+      bauartBox.replaceChildren(ui.field(t('Bauart'), ui.select(SB.waffen.bauartArten(w.art), w.bauart || '', (v) => { set('bauart', v); if (v && w.erlaubnis !== 'wbk') { set('erlaubnis', 'wbk'); if (erlSel) erlSel.value = 'wbk'; drawWbk(); } }), t('Optional. Manche Disziplinen schreiben die Bauart vor (z. B. Steel Challenge: Pistole, Revolver, Selbstlader, Repetierer). Leer lassen, wenn unbekannt – dann gibt es keinen Hinweis.')));
+    };
+    drawBauart();
+    const kalFeld = SB.kaliberFeld(w, (v) => set('kaliber', v));
     sh.body.append(
       c ? h('div', { class: 'summe' }, h('b', { class: 'num' }, SB.fmtNum(c.total, 0)), h('span', null, t('Schuss gesamt'), ' · ', t('{a} im Schießbuch', { a: SB.fmtNum(c.app, 0) }), c.start ? ' + ' + t('{s} Startstand', { s: SB.fmtNum(c.start, 0) }) : '')) : null,
       ui.field(t('Name / Modell'), ui.text(w.name, (v) => set('name', v), { placeholder: 'z. B. Walther GSP Expert' })),
+      h('div', { class: 'f' }, h('span', null, t('Waffenart')), ui.seg([['KW', t('Kurzwaffe')], ['LW', t('Langwaffe')]], w.art, (v) => { set('art', v); drawLw(); drawAs(); drawBauart(); kalFeld.neu(); })),
       h('div', { class: 'zwei' },
         ui.field(t('Hersteller'), ui.text(w.hersteller, (v) => set('hersteller', v))),
         ui.field(t('Seriennummer'), ui.text(w.serial, (v) => set('serial', v), { autocapitalize: 'characters' }))),
-      h('div', { class: 'f' }, h('span', null, t('Kaliber')), SB.kaliberFeld(w, (v) => set('kaliber', v))),
-      h('div', { class: 'f' }, h('span', null, t('Waffenart')), ui.seg([['KW', t('Kurzwaffe')], ['LW', t('Langwaffe')]], w.art, (v) => { set('art', v); drawLw(); drawAs(); })),
-      ui.field(t('Bauart'), ui.select(SB.waffen.bauartArten(), w.bauart || '', (v) => { set('bauart', v); if (v && w.erlaubnis !== 'wbk') { set('erlaubnis', 'wbk'); if (erlSel) erlSel.value = 'wbk'; drawWbk(); } }), t('Optional. Manche Disziplinen schreiben die Bauart vor (z. B. Steel Challenge: Pistole, Revolver, Selbstlader, Repetierer). Leer lassen, wenn unbekannt – dann gibt es keinen Hinweis.')),
+      h('div', { class: 'f' }, h('span', null, t('Kaliber')), kalFeld),
+      bauartBox,
       asBox,
       ui.field(t('Erlaubnispflicht'), erlSel = ui.select([['wbk', t('WBK-relevant (erlaubnispflichtig)')], ['frei', t('erlaubnisfrei (z. B. Luftdruck < 7,5 J)')]], w.erlaubnis, (v) => { set('erlaubnis', v); drawWbk(); })),
       h('div', { class: 'f' }, h('span', null, t('Visierung')), sightChips(),
@@ -167,8 +174,8 @@
           ui.field(t('Gewicht (g)'), numIn('gewicht')),
           ui.field(t('Abzug (g)'), numIn('abzug'))),
         h('div', { class: 'zwei' },
-          ui.field(t('Lauflänge'), lenBox.lauf),
-          ui.field(t('Magazinkapazität'), numIn('magazin'))),
+          ui.field(t('Magazinkapazität'), numIn('magazin')),
+          ui.field(t('Lauflänge'), lenBox.lauf)),
         h('div', { class: 'zwei' },
           ui.field(t('Visierlänge'), lenBox.visierLaenge, t('Abstand Kimme–Korn, nur Kurzwaffe.')),
           h('div', { class: 'f' }, h('span', null, t('Längen in')), ui.seg([['mm', t('mm (metrisch)')], ['zoll', t('Zoll')]], w.laengeEinheit === 'zoll' ? 'zoll' : 'mm', (v) => { set('laengeEinheit', v); drawLen(); }))),
