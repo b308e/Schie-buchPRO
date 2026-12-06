@@ -3,6 +3,11 @@
   'use strict';
   window.SB = window.SB || {};
   SB.VERLAUF = [
+    { v: '0.27', datum: '2026-12-06',
+      de: ['Neu: Clubshot-Anbindung (Menü „Clubshot“). Trainingseinträge werden mit Ringen und Schusszahl in dein Clubshot-Konto übertragen; Verband, Waffenkategorie und Disziplin werden automatisch zugeordnet und vor dem Senden angezeigt.',
+        'Das Passwort wird nur für die Anmeldung verwendet und nicht gespeichert. Wettkämpfe und kombinierte Disziplinen werden noch nicht übertragen.'],
+      en: ['New: Clubshot connection (menu "Clubshot"). Training entries are sent to your Clubshot account with rings and shot count; federation, weapon category and discipline are matched automatically and shown before sending.',
+        'The password is only used for logging in and is not stored. Competitions and combined disciplines are not transferred yet.'] },
     { v: '0.26', datum: '2026-12-05',
       de: ['Kaliber-Vorschläge nach Verbreitung sortiert, getrennt für Kurz- und Langwaffen (z. B. 9 mm Luger vor 9x18 Makarov, .22 lr zuerst). Die Reihenfolge ist eine Einschätzung ohne amtliche Statistik.',
         'Kaliberbezeichnungen gegen die CIP-Tafel für Pistolen- und Revolverpatronen stichprobenartig geprüft.'],

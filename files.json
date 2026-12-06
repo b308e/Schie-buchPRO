@@ -1,10 +1,10 @@
 {
- "build": "1698a23863",
+ "build": "3b2fad345e",
  "files": {
-  "core/util.js": "e0318e63f9",
-  "data/i18n-en.js": "7079403f84",
-  "data/versionen.js": "4817121758",
-  "core/store.js": "497fb8c724",
+  "core/util.js": "a2f9a9b1a4",
+  "data/i18n-en.js": "f24b9ba640",
+  "data/versionen.js": "e49484fca9",
+  "core/store.js": "cd8327ff8a",
   "core/teile.js": "477486638f",
   "io/registry.js": "70cc8caeb9",
   "io/backup-json.js": "e28911c324",
@@ -13,7 +13,7 @@
   "io/docs.js": "be2a26ca7c",
   "io/backup-verschluesselt.js": "87f8444294",
   "io/cloud.js": "498e7ac0cc",
-  "core/ui.js": "83259c3332",
+  "core/ui.js": "d63521fe98",
   "views/disz.js": "21fc4905d0",
   "views/katalog.js": "8822580792",
   "views/teile.js": "5685b8bd17",
@@ -48,6 +48,8 @@
   "manifest.webmanifest": "87df4a6b57",
   "teile-index.js": "d641a8e7ef",
   "data/kaliber.js": "00b9a08d3a",
-  "views/recht.js": "904a3150fb"
+  "views/recht.js": "904a3150fb",
+  "io/clubshot.js": "9336310226",
+  "views/clubshot.js": "b8d5878a3d"
  }
 }
