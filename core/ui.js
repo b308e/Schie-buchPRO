@@ -4,7 +4,7 @@
   const SB = window.SB;
   const t = SB.t;
   const h = SB.h;
-  const ui = (SB.ui = { filters: { buch: { q: '', waffe: '', anlass: '' }, disz: { q: '', src: '', art: '', fav: false, grp: '', limit: 60 } } });
+  const ui = (SB.ui = { filters: { buch: { q: '', waffe: '', anlass: '', art: '' }, disz: { q: '', src: '', art: '', fav: false, grp: '', limit: 60 } } });
 
   // ---- Toast ----
   let toastEl = null, toastTimer = null;

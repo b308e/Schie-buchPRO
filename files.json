@@ -1,10 +1,10 @@
 {
- "build": "3b2fad345e",
+ "build": "fcb1c288ab",
  "files": {
-  "core/util.js": "a2f9a9b1a4",
-  "data/i18n-en.js": "f24b9ba640",
-  "data/versionen.js": "e49484fca9",
-  "core/store.js": "cd8327ff8a",
+  "core/util.js": "25f8380a85",
+  "data/i18n-en.js": "798fb51b94",
+  "data/versionen.js": "bb69f59582",
+  "core/store.js": "434ef62165",
   "core/teile.js": "477486638f",
   "io/registry.js": "70cc8caeb9",
   "io/backup-json.js": "e28911c324",
@@ -13,14 +13,14 @@
   "io/docs.js": "be2a26ca7c",
   "io/backup-verschluesselt.js": "87f8444294",
   "io/cloud.js": "498e7ac0cc",
-  "core/ui.js": "d63521fe98",
+  "core/ui.js": "b87aeb8105",
   "views/disz.js": "21fc4905d0",
   "views/katalog.js": "8822580792",
   "views/teile.js": "5685b8bd17",
   "views/cloud.js": "f4eb975475",
   "views/waffen.js": "1c9bf5de58",
   "io/waffen-io.js": "9c2d626f7a",
-  "views/buch.js": "3ea5eb484e",
+  "views/buch.js": "e181cbec9a",
   "views/stat.js": "e0e3bf77c5",
   "print/print.js": "a5bc17fb64",
   "views/nachweise.js": "4b4cf448d9",
@@ -36,7 +36,7 @@
   "data/katalog/bds-sp.js": "1a40986b32",
   "data/katalog/bds-sc.js": "177d5e4d8c",
   "data/katalog/bds-w.js": "69062ca552",
-  "css/app.css": "d42509d98d",
+  "css/app.css": "d9dfab0043",
   "icons/apple-touch-icon.png": "17f9e7c705",
   "icons/favicon-32.png": "67e666c684",
   "icons/icon-192.png": "e60280d72c",
@@ -49,7 +49,7 @@
   "teile-index.js": "d641a8e7ef",
   "data/kaliber.js": "00b9a08d3a",
   "views/recht.js": "904a3150fb",
-  "io/clubshot.js": "9336310226",
-  "views/clubshot.js": "b8d5878a3d"
+  "io/clubshot.js": "60d446d70b",
+  "views/clubshot.js": "2947575357"
  }
 }

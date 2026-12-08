@@ -1,9 +1,61 @@
-/* Ansicht Clubshot: Einträge prüfen, zuordnen und an die Clubshot-API übertragen */
+/* Ansicht Clubshot: Übertragung mit Token (Schießbuch PRO Sync, ab 0.27.1) und – als Alternative – Anmeldung mit Benutzername und Passwort */
 (function () {
   'use strict';
   const SB = window.SB, ui = SB.ui, h = SB.h, t = SB.t;
   SB.views.clubshot = function (main) {
     const o = SB.state.settings.clubshot;
+    const P = SB.clubshot.pro;
+    if (!o.proUrl) o.proUrl = P.ENDPOINT;
+
+    // ---------- Übertragung mit Token ----------
+    const proStatus = h('div', { class: 'status' });
+    const drawPro = () => {
+      const last = SB.state.meta.clubshotProLast;
+      proStatus.textContent = (last ? t('Zuletzt übertragen: {d}', { d: SB.fmtDate(last.slice(0, 10)) + ' ' + last.slice(11, 16) }) : t('Noch nichts übertragen.')) + ' · ' + t('{n} gesperrte Einträge offen', { n: P.pending().length });
+    };
+    drawPro();
+    const proWarn = h('div', { class: 'status', style: { color: 'var(--rot)' } });
+    const chkPro = () => { proWarn.textContent = o.proUrl ? SB.sync.urlProblem(o.proUrl) : ''; };
+    chkPro();
+    // Benutzername-Feld nur für den Passwortmanager (unsichtbar, fester Wert); das Token ist das „Passwort“
+    const userHidden = h('input', { type: 'text', name: 'username', autocomplete: 'username', value: 'Clubshot', tabindex: '-1', 'aria-hidden': 'true', readonly: true,
+      style: { position: 'absolute', opacity: '0', width: '1px', height: '1px', pointerEvents: 'none' } });
+    const tokenIn = h('input', { class: 'inp', type: 'password', name: 'password', autocomplete: 'current-password', autocapitalize: 'none', spellcheck: 'false', value: o.token || '', placeholder: t('Token einfügen'), 'aria-label': t('Token'),
+      oninput: (ev) => { o.token = ev.target.value.trim(); SB.save(); } });
+    const tokenForm = h('form', { onsubmit: (ev) => {
+      ev.preventDefault();
+      o.token = tokenIn.value.trim(); SB.save(); drawPro();
+      ui.toast(o.token ? t('Token gespeichert.') : t('Token entfernt.'));
+    } },
+    userHidden,
+    ui.field(t('Token'), tokenIn, t('Den Token erzeugst du in Clubshot. Das Passwortfeld erlaubt es Google oder deinem Gerät, ihn zu speichern und später wieder einzufügen.')),
+    h('div', { class: 'btnzeile' }, h('button', { class: 'btn sek klein', type: 'submit' }, t('Token speichern'))));
+
+    const urlIn = ui.text(o.proUrl, (v) => { o.proUrl = v.trim(); SB.save(); chkPro(); }, { type: 'url', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false' });
+    const erweitert = h('details', { class: 'doku' },
+      h('summary', null, t('Erweitert')),
+      ui.field(t('Adresse für die Übertragung'), urlIn),
+      proWarn,
+      h('div', { class: 'btnzeile' }, h('button', { class: 'btn sek klein', type: 'button', onclick: () => { o.proUrl = P.ENDPOINT; SB.save(); ui.refresh(); } }, t('Auf Standardadresse zurücksetzen'))));
+
+    const proTest = async (ev) => {
+      const b = ev.currentTarget;
+      if (!P.token()) { ui.toast(t('Bitte zuerst den Token eintragen.'), true); return; }
+      b.disabled = true;
+      try { await P.ping(); ui.toast(t('Verbindung erfolgreich.')); } catch (e) { ui.toast(e.message, true); }
+      b.disabled = false;
+    };
+    const proSend = async (ev) => {
+      const b = ev.currentTarget; b.disabled = true;
+      const r = await P.flush();
+      if (r.nocfg) ui.toast(t('Bitte zuerst den Token eintragen.'), true);
+      else if (r.offline) ui.toast(t('Offline – wird später übertragen.'), true);
+      else if (r.error) ui.toast(t('Übertragung fehlgeschlagen: {e}', { e: r.error }), true);
+      else ui.toast(r.sent ? t('{n} Einträge übertragen.', { n: r.sent }) : t('Nichts zu übertragen.'));
+      b.disabled = false; drawPro();
+    };
+
+    // ---------- Alternative: Anmeldung mit Benutzername und Passwort (wie bisher) ----------
     const urlWarn = h('div', { class: 'status', style: { color: 'var(--rot)' } });
     const chkUrl = () => { urlWarn.textContent = o.url ? SB.clubshot.urlProblem(o.url) : ''; };
     chkUrl();
@@ -62,7 +114,8 @@
       b.disabled = false;
     };
 
-    main.append(
+    const login = h('details', { class: 'doku', open: o.token ? null : '' },
+      h('summary', null, t('Alternativ: Anmeldung mit Benutzername und Passwort')),
       h('p', { class: 'muted' }, t('Überträgt Trainingsergebnisse (Ringe und Schusszahl je Eintrag) in dein Clubshot-Konto. Das Schießbuch bleibt maßgeblich: Unterschrift und einzelne Serien bleiben hier. Wettkämpfe und kombinierte Disziplinen werden noch nicht übertragen.')),
       ui.field(t('Adresse deiner Clubshot-Instanz'), ui.text(o.url, (v) => { o.url = v.trim(); SB.clubshot.reset(); SB.save(); chkUrl(); }, { type: 'url', placeholder: 'https://verein.myclubshot.de', inputmode: 'url', autocapitalize: 'none', spellcheck: 'false' })),
       urlWarn,
@@ -76,5 +129,18 @@
       h('div', { class: 'btnzeile voll' }, h('button', { class: 'btn sek', type: 'button', onclick: pruefen }, t('Anmelden und Einträge prüfen')), sendBtn),
       liste,
       h('div', { class: 'hilfe muted', style: { fontSize: '13px' } }, t('Das Passwort wird nur für die Anmeldung gesendet und nicht gespeichert; das Zugangs-Token bleibt im Arbeitsspeicher. Zwei-Faktor-Anmeldung wird nicht unterstützt. Gesendete Einträge werden markiert und nicht doppelt übertragen. Verbindung nur zu deiner eigenen Clubshot-Adresse.')));
+
+    main.append(
+      h('h3', { style: { marginTop: 0 } }, t('Übertragung mit Token (Schießbuch PRO Sync)')),
+      h('p', { class: 'muted', style: { marginTop: 0 } }, t('Sendet abgeschlossene (unterschriebene) Einträge mit deinem persönlichen Token an Clubshot. Ohne Verbindung wird später nachgeholt.')),
+      tokenForm,
+      erweitert,
+      proStatus,
+      h('div', { class: 'btnzeile voll' },
+        h('button', { class: 'btn sek', type: 'button', onclick: proTest }, t('Verbindung testen')),
+        h('button', { class: 'btn', type: 'button', onclick: proSend }, SB.icon('sync'), t('Jetzt senden'))),
+      h('div', { class: 'hilfe muted', style: { fontSize: '13px' } }, t('Der Token wird in diesem Browser gespeichert und ist Teil des Backups – das Backup deshalb sicher aufbewahren, am besten verschlüsselt. Unterschriften und Trefferbilder werden nicht übertragen. Bei Verdacht auf Missbrauch den Token in Clubshot erneuern.')),
+      h('div', { style: { height: '14px' } }),
+      login);
   };
 })();

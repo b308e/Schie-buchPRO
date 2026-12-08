@@ -1,6 +1,7 @@
 /* Clubshot-Anbindung (Einbahnstraße): überträgt Trainingsergebnisse an die Mobile-API von Clubshot.
    Ablauf: Anmeldung (JWT, nur im Arbeitsspeicher) -> Session des Tages suchen/anlegen -> Ergebnis senden.
-   Clubshot kennt nur Summen je Ergebnis (Ringe, Schüsse); einzelne Serien bleiben im Schießbuch. */
+   Clubshot kennt nur Summen je Ergebnis (Ringe, Schüsse); einzelne Serien bleiben im Schießbuch.
+   Ab 0.27.1 zusätzlich: Übertragung mit persönlichem Token im Format „schiessbuch-sync“ (SB.clubshot.pro). */
 (function () {
   'use strict';
   const SB = window.SB;
@@ -143,6 +144,77 @@
       const j = await C.api('/api/v1/shooting/training', { method: 'POST', body });
       sent()[e.id] = { hash: e.hash || '', id: idOf(j), at: SB.nowIso() };
       SB.persist();
+    },
+  });
+
+  // ---------- Übertragung mit Token (Schießbuch PRO Sync, ab 0.27.1) ----------
+  // Dieselbe Struktur wie die Vereinssoftware-Schnittstelle („schiessbuch-sync“ v1, siehe docs/sync-format.md des Entwicklers):
+  // POST mit Bearer-Token, bis zu 10 Einträge je Paket, 2xx = übertragen, Ping mit leerer Liste.
+  // Daneben bleibt die Anmeldung mit Benutzername und Passwort (oben) unverändert.
+  const P = (C.pro = {
+    ENDPOINT: 'https://svb-dev.myclubshot.de/api/v1/shooting/sync/schiessbuch-pro',
+    busy: false,
+    token: () => String(cfg().token || '').trim(),
+    url: () => String(cfg().proUrl || '').trim(),
+    configured: () => !!(P.token() && P.url()),
+    marks: () => (SB.state.meta.clubshotPro = SB.state.meta.clubshotPro || {}),
+    // gesperrte Einträge, die noch nicht (in dieser Fassung) übertragen wurden
+    pending: () => SB.state.eintraege.filter((e) => e.locked && e.hash && P.marks()[e.id] !== e.hash),
+    // Umschlag wie bei der Vereinssoftware, aber ohne Unterschrift und Trefferbilder
+    envelope(list, event) {
+      const env = SB.sync.envelope(list, event);
+      env.eintraege.forEach((x) => { x.signatur = null; x.fotos = null; });
+      return env;
+    },
+    async post(env) {
+      const bad = SB.sync.urlProblem(P.url());
+      if (bad) throw new Error(bad);
+      if (!P.token()) throw new Error(t('Bitte zuerst den Token eintragen.'));
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const to = ctl ? setTimeout(() => ctl.abort(), 20000) : null;
+      let res;
+      try {
+        res = await fetch(P.url(), {
+          method: 'POST', credentials: 'omit', signal: ctl ? ctl.signal : undefined,
+          headers: {
+            'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + P.token(),
+            'X-Schiessbuch-Format': SB.sync.FORMAT + '/' + SB.sync.VERSION, 'X-Schiessbuch-Device': SB.state.settings.sync.deviceId,
+          },
+          body: JSON.stringify(env),
+        });
+      } catch (e) {
+        if (e && e.name === 'AbortError') throw new Error(t('Zeitüberschreitung – keine Antwort der Gegenstelle.'));
+        throw new Error(navigator.onLine === false ? t('Keine Internetverbindung.') : t('Verbindung fehlgeschlagen (Adresse, Netzwerk oder CORS-Freigabe der Gegenstelle prüfen).'));
+      } finally { if (to) clearTimeout(to); }
+      if (res.ok) return res;
+      if (res.status === 401) throw new Error(t('Token fehlt oder ist ungültig. Bitte den Token in Clubshot prüfen.'));
+      if (res.status === 403) throw new Error(t('Die Funktion „Schießbuch PRO Sync“ ist für diesen Verein bei Clubshot nicht freigeschaltet.'));
+      if (res.status === 422) throw new Error(t('Clubshot hat die Daten nicht akzeptiert (ungültiges Format).'));
+      throw new Error('HTTP ' + res.status + (res.statusText ? ' ' + res.statusText : ''));
+    },
+    ping: () => P.post(P.envelope([], 'ping')),
+    // Sendet alle offenen Einträge in Paketen zu 10. Nach einem Fehler bleiben die übrigen offen.
+    async flush() {
+      if (P.busy) return { sent: 0, failed: 0, busy: true };
+      if (!P.configured()) return { sent: 0, failed: 0, nocfg: true };
+      const list = P.pending();
+      if (!list.length) return { sent: 0, failed: 0 };
+      if (navigator.onLine === false) return { sent: 0, failed: list.length, offline: true };
+      P.busy = true;
+      let n = 0, error = null;
+      try {
+        for (let i = 0; i < list.length; i += 10) {
+          const chunk = list.slice(i, i + 10);
+          await P.post(P.envelope(chunk, 'entries'));
+          const m = P.marks();
+          chunk.forEach((e) => { m[e.id] = e.hash; });
+          n += chunk.length;
+          SB.state.meta.clubshotProLast = SB.nowIso();
+          SB.persist();
+        }
+      } catch (e) { error = e; }
+      P.busy = false;
+      return { sent: n, failed: list.length - n, error: error && error.message };
     },
   });
 })();

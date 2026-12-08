@@ -24,7 +24,7 @@
         backupTage: 30,
         plusUeberall: false,
         cloud: { provider: 'google', google: { clientId: '' }, onedrive: { clientId: '', tenant: 'common' }, keep: 0, last: null },
-        clubshot: { url: '', user: '', alle: false, wMap: {} },
+        clubshot: { url: '', user: '', alle: false, wMap: {}, token: '', proUrl: 'https://svb-dev.myclubshot.de/api/v1/shooting/sync/schiessbuch-pro' },
         sync: { url: '', method: 'POST', authHeader: 'Authorization', token: '', auto: false, fotos: false, signaturen: true, deviceId: SB.uid() },
       },
       profile: {

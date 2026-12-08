@@ -9,6 +9,19 @@
     return d ? SB.disc.label(d) : t('Ohne Disziplin');
   }
   function anlassLabel(k) { return t(SB.anlass(k)[1]); }
+  // Graue Zeile unter der Disziplin: Waffenname mit kleinem hochgestelltem KW/LW, dann Anlass, Ablaufteil und Ort
+  function t2Knoten(e, w) {
+    const art = w && w.art;
+    const rest = [SB.isWettkampf(e.anlass) ? anlassLabel(e.anlass) : '', SB.ablaufOf(e) ? SB.ablaufName(SB.ablaufOf(e), SB.entries.discOf(e)) : '', e.ort].filter(Boolean);
+    const out = [];
+    if (w && w.name) { out.push(w.name); if (art === 'KW' || art === 'LW') out.push(h('sup', { class: 'wart' }, art)); }
+    if (rest.length) { if (out.length) out.push(' · '); out.push(rest.join(' · ')); }
+    return out;
+  }
+  // Schusszahl aus den Serien (auch ohne Ringe, z. B. „Nur Gesamtergebnis“) plus Schüsse ohne Wertung; nur für die Anzeige in der Liste
+  function serienSchuss(e) {
+    return (e.phasen || []).reduce((s, p) => s + (p.serien || []).reduce((a, x) => a + (+x.schuss || 0), 0), 0) + (+e.schussOhne || 0);
+  }
 
   // ---------- Liste ----------
   // Quartals-Erinnerung: Quartal endet in weniger als 30 Tagen und es fehlt noch ein Termin mit einer WBK-Waffe dieser Kategorie
@@ -48,6 +61,7 @@
     const ws = SB.waffen.list(true);
     const match = (e) => {
       if (f.waffe && e.waffeId !== f.waffe) return false;
+      if (f.art) { const wa = SB.entries.waffeOf(e); if (((wa && wa.art) || e.waffeArt || '') !== f.art) return false; }
       if (f.anlass === 'wk' && !SB.isWettkampf(e.anlass)) return false;
       if (f.anlass && f.anlass !== 'wk' && e.anlass !== f.anlass) return false;
       if (f.q) {
@@ -80,9 +94,9 @@
           h('div', { class: 'tag' }, h('b', { class: 'num' }, d[2] || ''), h('span', null, SB.monthNames()[(+d[1] || 1) - 1])),
           h('div', { class: 'mitte' },
             h('div', { class: 't1' }, discLine(e)),
-            h('div', { class: 't2' }, [w ? w.name : '', SB.isWettkampf(e.anlass) ? anlassLabel(e.anlass) : '', SB.ablaufOf(e) ? SB.ablaufName(SB.ablaufOf(e), SB.entries.discOf(e)) : '', e.ort].filter(Boolean).join(' · ')),
+            h('div', { class: 't2' }, ...t2Knoten(e, w)),
             e.locked ? h('span', { class: 'stempel' }, SB.icon('schloss'), t('unterschrieben')) : null),
-          h('div', { class: 'res' }, h('b', { class: 'num' }, hasRings ? SB.fmtNum(c.rings) : SB.fmtNum(c.shots, 0)), h('span', null, hasRings ? c.shots + ' ' + t('Schuss') : t('Schuss')))));
+          h('div', { class: 'res' }, h('b', { class: 'num' }, hasRings ? SB.fmtNum(c.rings) : '–'), h('span', null, hasRings ? c.shots + ' ' + t('Schuss') : (serienSchuss(e) ? serienSchuss(e) + ' ' + t('Schuss') : '')))));
       });
       if (!list.length) {
         parts.push(all.length
@@ -106,6 +120,7 @@
     main.append(
       h('div', { class: 'suche' }, SB.icon('suche'), h('input', { type: 'search', class: 'inp', placeholder: t('Suchen (Disziplin, Waffe, Ort …)'), 'aria-label': t('Suche'), value: f.q, oninput: (e) => { f.q = e.target.value; draw(); } })),
       filt,
+      h('div', { style: { marginTop: '8px' } }, ui.seg([['', t('Alle')], ['KW', t('Kurzwaffe')], ['LW', t('Langwaffe')]], f.art || '', (v) => { f.art = v; draw(); })),
       all.length >= 5 && bTage > 0 && days > bTage && zeigeHinweis && (sit.hinweis = true) ? h('div', { class: 'hinweis backup-erinnerung' }, t('Deine Daten liegen nur auf diesem Gerät. Erstelle ab und zu ein Backup.'), ' ', h('button', { class: 'btn klein', type: 'button', onclick: () => ui.go('backup') }, t('Jetzt sichern'))) : null,
       box);
     draw();

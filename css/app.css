@@ -340,3 +340,4 @@ h3.mit-info{display:flex;align-items:center;gap:8px}
 .kal-opt:last-child{border-bottom:0}
 details.notizen summary{cursor:pointer;font-weight:700;font-size:17px;margin:18px 0 8px}
 .wd-zeile{align-items:start}.wd-zeile .waffe-neu{padding:0 6px}.wd-zeile select{font-size:15px}
+.wart{font-size:.7em;vertical-align:super;line-height:0;margin-left:2px;font-weight:650;color:var(--muted)}

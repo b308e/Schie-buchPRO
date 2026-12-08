@@ -3,6 +3,13 @@
   'use strict';
   window.SB = window.SB || {};
   SB.VERLAUF = [
+    { v: '0.27.1', datum: '2026-12-07',
+      de: ['Neu: Clubshot-Übertragung mit Token (Schießbuch PRO Sync). Der Token wird eingetragen oder vom Passwortmanager eingefügt; die Adresse ist vorbelegt. Abgeschlossene Einträge werden in Paketen gesendet, Unterschriften und Trefferbilder nicht. Die Anmeldung mit Benutzername und Passwort bleibt als Alternative.',
+        'Schießbuch: Einträge ohne Ringe zeigen statt der 0 ein „–“ und darunter die Schusszahl der Serien (z. B. „50 Schuss“). Die Zähler der Waffen und die Statistik rechnen unverändert.',
+        'Schießbuch: neuer Filter nach Waffenart (Alle, Kurzwaffe, Langwaffe) und ein kleines hochgestelltes KW oder LW hinter dem Waffennamen.'],
+      en: ['New: Clubshot transfer with a token (Schießbuch PRO Sync). Enter the token or let your password manager fill it in; the address is preset. Completed entries are sent in batches, signatures and target photos are not. Logging in with user name and password remains as an alternative.',
+        'Shooting log: entries without rings now show a “–” instead of 0 and below it the shot count of the series (e.g. “50 shots”). Firearm counters and statistics are calculated as before.',
+        'Shooting log: new filter by firearm type (All, Handgun, Long gun) and a small superscript KW or LW after the firearm name.'] },
     { v: '0.27', datum: '2026-12-06',
       de: ['Neu: Clubshot-Anbindung (Menü „Clubshot“). Trainingseinträge werden mit Ringen und Schusszahl in dein Clubshot-Konto übertragen; Verband, Waffenkategorie und Disziplin werden automatisch zugeordnet und vor dem Senden angezeigt.',
         'Das Passwort wird nur für die Anmeldung verwendet und nicht gespeichert. Wettkämpfe und kombinierte Disziplinen werden noch nicht übertragen.'],

@@ -1112,4 +1112,24 @@
     "Auch noch nicht unterschriebene Einträge anbieten": "Also offer entries that are not signed yet",
     "Das Passwort wird nur für die Anmeldung gesendet und nicht gespeichert; das Zugangs-Token bleibt im Arbeitsspeicher. Zwei-Faktor-Anmeldung wird nicht unterstützt. Gesendete Einträge werden markiert und nicht doppelt übertragen. Verbindung nur zu deiner eigenen Clubshot-Adresse.": "The password is only sent for logging in and is not stored; the access token stays in memory. Two-factor login is not supported. Sent entries are marked and not transferred twice. Connect only to your own Clubshot address."
   });
+  // Ab 0.27.1: Clubshot-Übertragung mit Token
+  Object.assign(EN, {
+    "Übertragung mit Token (Schießbuch PRO Sync)": "Transfer with token (Schießbuch PRO Sync)",
+    "Sendet abgeschlossene (unterschriebene) Einträge mit deinem persönlichen Token an Clubshot. Ohne Verbindung wird später nachgeholt.": "Sends completed (signed) entries to Clubshot with your personal token. Without a connection it is retried later.",
+    "Token": "Token",
+    "Token einfügen": "Paste token",
+    "Token speichern": "Save token",
+    "Token gespeichert.": "Token saved.",
+    "Token entfernt.": "Token removed.",
+    "Den Token erzeugst du in Clubshot. Das Passwortfeld erlaubt es Google oder deinem Gerät, ihn zu speichern und später wieder einzufügen.": "You create the token in Clubshot. The password field lets Google or your device store it and fill it in later.",
+    "Erweitert": "Advanced",
+    "Adresse für die Übertragung": "Address for the transfer",
+    "Auf Standardadresse zurücksetzen": "Reset to default address",
+    "Alternativ: Anmeldung mit Benutzername und Passwort": "Alternative: log in with user name and password",
+    "Der Token wird in diesem Browser gespeichert und ist Teil des Backups – das Backup deshalb sicher aufbewahren, am besten verschlüsselt. Unterschriften und Trefferbilder werden nicht übertragen. Bei Verdacht auf Missbrauch den Token in Clubshot erneuern.": "The token is stored in this browser and is part of the backup – keep the backup safe, preferably encrypted. Signatures and target photos are not transferred. If you suspect misuse, renew the token in Clubshot.",
+    "Bitte zuerst den Token eintragen.": "Please enter the token first.",
+    "Token fehlt oder ist ungültig. Bitte den Token in Clubshot prüfen.": "Token missing or invalid. Please check the token in Clubshot.",
+    "Die Funktion „Schießbuch PRO Sync“ ist für diesen Verein bei Clubshot nicht freigeschaltet.": "The “Schießbuch PRO Sync” feature is not enabled for this club at Clubshot.",
+    "Clubshot hat die Daten nicht akzeptiert (ungültiges Format).": "Clubshot did not accept the data (invalid format).",
+  });
 })();
