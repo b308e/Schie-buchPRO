@@ -54,8 +54,20 @@
       // additiv (Version 1 bleibt): nur vorhanden, wenn im Eintrag gesetzt
       if (e.wertung) out.wertung = e.wertung;
       if (e.erfassung === 'gesamt') out.erfassung = 'gesamt';
+      if (e.wetter && SB.wetter && SB.wetter.fuerSync()) out.wetter = S.wetter(e.wetter);
       if (SB.ablaufOf(e)) out.ablauf = SB.ablaufOf(e);
       return out;
+    },
+
+    // Wetter und Standort im Austauschformat (nur auf ausdrücklichen Wunsch)
+    wetter(w) {
+      const o = { zeit: w.zeit || '' };
+      if (w.lat != null && w.lon != null) o.standort = { breite: w.lat, laenge: w.lon, genauigkeitM: w.genau != null ? w.genau : null, hoeheM: w.hoehe != null ? w.hoehe : null };
+      const m = { temp: 'temperaturC', feuchte: 'luftfeuchteProzent', druck: 'luftdruckHPa', druckMsl: 'luftdruckMeeresniveauHPa', wind: 'windMs', richtung: 'windrichtungGrad', boe: 'boenMs', dichte: 'luftdichteKgM3', dichtehoehe: 'dichtehoeheM' };
+      Object.keys(m).forEach((k) => { if (w[k] != null) o[m[k]] = w[k]; });
+      if (w.quellen && w.quellen.length) o.quellen = w.quellen.filter((q) => q.ok).map((q) => q.name);
+      if (w.man && Object.keys(w.man).length) o.vonHand = Object.keys(w.man);
+      return o;
     },
 
     envelope(entries, event) {

@@ -115,7 +115,7 @@
   SB.views.stat = function (main) {
     const all = SB.state.eintraege;
     if (!all.length) {
-      main.append(h('div', { class: 'leer' }, h('b', null, t('Noch keine Daten')), t('Sobald du Schießtermine erfasst hast, erscheinen hier Kennzahlen und Verlauf.')));
+      main.append(h('div', { class: 'leer' }, h('b', null, t('Noch keine Daten')), t('Sobald du Schießtermine erfasst hast, erscheinen hier Kennzahlen und Verlauf.')), SB.spiel ? SB.spiel.rekordZeile() : null);
       return;
     }
     const now = new Date();
@@ -309,6 +309,6 @@
     const wsl = SB.waffen.list(true).map((w) => ({ w, c: SB.calc.waffeShots(w.id) })).filter((x) => x.c.total > 0).sort((a, b) => b.c.total - a.c.total);
     box.append(wsl.length ? h('div', { class: 'liste' }, wsl.map((x) => h('div', { class: 'eintrag', style: { cursor: 'default' } }, h('div', null, h('div', { class: 't1' }, x.w.name), h('div', { class: 't2' }, [x.w.kaliber, x.w.art].filter(Boolean).join(' · '))), h('div', { class: 'zahl' }, h('b', { class: 'num' }, SB.fmtNum(x.c.total, 0)), h('span', null, t('Schuss')))))) : h('div', { class: 'hinweis' }, t('Noch keine Schüsse erfasst.')));
 
-    main.append(h('div', { class: 'titelzeile' }, h('h2', null, t('Statistik'))), h('div', { class: 'drei' }, f1, f2, f3), box);
+    main.append(h('div', { class: 'titelzeile' }, h('h2', null, t('Statistik'))), h('div', { class: 'drei' }, f1, f2, f3), box, SB.spiel ? SB.spiel.rekordZeile() : null);
   };
 })();

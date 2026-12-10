@@ -338,6 +338,25 @@ h3.mit-info{display:flex;align-items:center;gap:8px}
 .kal-liste{position:absolute;left:0;right:0;top:100%;z-index:30;max-height:240px;overflow:auto;background:var(--papier,#fff);border:1px solid var(--linie,#ccc);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.18);margin-top:2px}
 .kal-opt{display:block;width:100%;text-align:left;padding:11px 12px;min-height:44px;background:none;border:0;border-bottom:1px solid var(--linie,#ddd);font:inherit;color:var(--ink,#111)}
 .kal-opt:last-child{border-bottom:0}
+details.wetter summary,details.wetter-hand summary{cursor:pointer;font-weight:700;font-size:17px;margin:18px 0 8px}
+details.wetter-hand summary{font-size:14.5px;font-weight:600;margin:6px 0}
+.wetter-kurz{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px}
+.wetter .btnzeile{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.wetter-ort{margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.wetter-da{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0;padding:10px 12px;border:1px solid var(--line,#8884);border-radius:10px}
+.wetter-quellen{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 2px;font-size:13px}
+.wetter-quellen .fehl{color:var(--muted)}
+.wetter .hilfe{font-size:12.5px;color:var(--muted);margin:4px 0}
 details.notizen summary{cursor:pointer;font-weight:700;font-size:17px;margin:18px 0 8px}
 .wd-zeile{align-items:start}.wd-zeile .waffe-neu{padding:0 6px}.wd-zeile select{font-size:15px}
+.spiel-ov{position:fixed;inset:0;z-index:9999;background:#12161c;color:#f4f1e8;display:flex;flex-direction:column;align-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.spiel-top{width:100%;max-width:520px;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;box-sizing:border-box;font-weight:600}
+.spiel-rec{font-size:10px;font-weight:400;opacity:.6}
+.spiel-x{margin-left:12px;background:none;border:0;color:inherit;font-size:26px;line-height:1;padding:0 4px;cursor:pointer}
+.spiel-ov canvas{flex:1;width:100%;max-width:520px;min-height:0}
+.spiel-msg{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:#12161ce6;text-align:center;padding:24px}
+.spiel-msg b{font-size:30px;margin-bottom:8px}
+.spiel-msg button{margin-top:14px;font:inherit;font-weight:700;padding:14px 28px;border-radius:12px;border:0;background:#c9a24a;color:#12161c}
+.spiel-msg button.sek{background:none;color:#f4f1e8;font-weight:400;opacity:.7}
+.spiel-hi{font-size:10px;color:var(--muted);text-align:center;margin:18px 0 4px;opacity:.7}
 .wart{font-size:.7em;vertical-align:super;line-height:0;margin-left:2px;font-weight:650;color:var(--muted)}

@@ -96,7 +96,7 @@
     }
 
     // „BDS-SP“ nicht am Bindestrich umbrechen
-    const einleitung = t('Hier wählst du, welche Disziplinlisten die App lädt und für den Offline-Betrieb auf diesem Gerät speichert. Immer geladen ist die Basisliste mit 2.53, 2.40, 1001 und 1101. Die vollständigen Listen DSB und BDS-SP (das BDS-Standardprogramm) sowie Steel Challenge und Western schaltest du bei Bedarf dazu.');
+    const einleitung = t('Hier wählst du, welche Disziplinlisten die App lädt und für den Offline-Betrieb auf diesem Gerät speichert. Immer geladen ist die Basisliste mit DSB 1.10, 1.40, 2.10, 2.40, 2.53 und BDS 1001, 1101. Die vollständigen Listen DSB und BDS-SP (das BDS-Standardprogramm) sowie Steel Challenge und Western schaltest du bei Bedarf dazu.');
     const intro = einleitung.split('BDS-SP').flatMap((x, i) => (i ? [h('span', { style: { whiteSpace: 'nowrap' } }, 'BDS-SP'), x] : [x]));
     main.append(
       h('p', { class: 'muted', style: { marginTop: 0, fontSize: '16px' } }, ...intro),

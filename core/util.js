@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const SB = (window.SB = window.SB || {});
-  SB.VERSION = '0.27.1';
+  SB.VERSION = '0.30';
   SB.lang = 'de';
   SB.EN = SB.EN || {};
 
@@ -27,6 +27,10 @@
   };
   SB.nowIso = () => new Date().toISOString();
   SB.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Bild-Daten (Unterschrift, Trefferbilder) nur in der erwarteten Form zulassen: Data-URL mit PNG, JPEG oder WebP in Base64.
+  // Alles andere wird nie in eine Seite eingesetzt, auch nicht als Attributwert.
+  SB.bildOk = (v) => typeof v === 'string' && v.length < 12000000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v);
+  SB.bild = (v) => (SB.bildOk(v) ? v : '');
   const p2 = (n) => String(n).padStart(2, '0');
   SB.isoDate = (d) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
   SB.today = () => SB.isoDate(new Date());
@@ -127,6 +131,7 @@
     return s;
   };
   SB.ICONS = {
+    wolke: '<path d="M7 18a4 4 0 0 1-.7-7.94A5.5 5.5 0 0 1 17.2 9.6 4.2 4.2 0 0 1 17 18z"/>',
     buch: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M8 4v13a3 3 0 0 0 3 3"/><path d="M11 8h5M11 12h5"/>',
     waffe: '<path d="M3 11h13l2-2h3v4h-4l-1 3h-3l-.5-2H8l-1 4H4l1-5"/><path d="M3 11v2"/>',
     ziel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',

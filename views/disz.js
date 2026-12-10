@@ -46,7 +46,10 @@
         kv(t('Wettkampfschüsse laut Liste'), i.schuesse),
         kv(t('Phasen'), (d.phasen || []).join(' · ')),
         kv(t('Distanz (m)'), i.distanz), kv(t('Anschlag'), i.anschlag), kv(t('Visierung'), i.visier), kv(t('Lauflänge (cm)'), i.lauf),
-        kv(t('Kaliber / Geschoss'), i.kaliber), kv(t('Zeitvorgabe (min)'), i.zeit), kv(t('Scheibe Nr.'), i.scheibe)),
+        kv(t('Kaliber / Geschoss'), i.kaliber), kv(t('Zeitvorgabe (min)'), i.zeit), kv(t('Scheibe Nr.'), i.scheibe),
+        kv(t('Abzug (Text)'), i.abzugText), kv(t('Systemlänge'), i.systemlaenge), kv(t('Schäftung'), i.schaeftung), kv(t('Visierhilfe / Optik'), i.optik), kv(t('Laufbeschwerung / Zubehör'), i.beschwerung),
+        kv(t('Munition'), i.munition), kv(t('Sonstige Regeln'), i.regel), kv(t('Schießzeit (Zuganlagen)'), i.schiesszeit), kv(t('Schießzeit (andere Systeme)'), i.schiesszeitAndere), kv(t('Vorbereitungszeit'), i.vorbereitung),
+        kv(t('Programm'), i.programm), kv(t('Quelle'), i.quelle), kv(t('Status'), i.status)),
       d.wbkAbgeleitet ? h('div', { class: 'hinweis' }, t('Die Zuordnung zur grünen/gelben WBK ist aus dem Listentext abgeleitet. Bitte vor dem Antrag mit der Originalliste abgleichen.')) : null,
       h('div', { class: 'btnzeile voll' },
         h('button', { class: 'btn sek', type: 'button', onclick: () => { sh.close(true); edit(d); } }, SB.icon('stift'), t('Bearbeiten')),
@@ -89,6 +92,57 @@
       ui.field(t('Phasen (durch Komma getrennt)'), ui.text((d.phasen || []).join(', '), (v) => set('phasen', v.split(/[,;]/).map((s) => s.trim()).filter(Boolean)), { placeholder: 'Präzision, Duell' }),
         t('Beim Erfassen werden die Serien in diese Phasen aufgeteilt.'))
     );
+    // ---- Regeln und Hinweise (wie im Katalog): alles optional, leer = kein Hinweis ----
+    let eh = d.laengeEinheit === 'zoll' ? 'zoll' : 'mm';
+    const clean = (k) => { const v = d[k]; if (v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).some((x) => v[x] != null)) delete d[k]; };
+    const num = (e) => { const v = parseFloat(String(e.target.value).replace(',', '.')); return isFinite(v) && v > 0 ? v : null; };
+    const nIn = (key, dec) => h('input', { type: 'number', min: '0', step: dec ? '0.1' : '1', inputmode: dec ? 'decimal' : 'numeric', value: d[key] == null ? '' : d[key], oninput: (e) => { const v = num(e); if (v == null) delete d[key]; else d[key] = v; } });
+    const rIn = (key, part, len) => h('input', { type: 'number', min: '0', step: len ? (eh === 'zoll' ? '0.01' : '0.1') : '1', inputmode: 'decimal', placeholder: part === 'min' ? t('von') : t('bis'),
+      value: d[key] && d[key][part] != null ? (len ? SB.laenge.anzeige(d[key][part], eh) : d[key][part]) : '',
+      oninput: (e) => { const v = num(e); const o = d[key] || (d[key] = {}); if (v == null) delete o[part]; else o[part] = len ? SB.laenge.ausEingabe(v, eh) : v; clean(key); } });
+    const sel = (key, opts) => ui.select([['', '—']].concat(opts), d[key] == null ? '' : String(d[key]), (v) => { if (v === '') delete d[key]; else d[key] = v; });
+    const info = (k) => ui.text((d.info && d.info[k]) || '', (v) => { d.info = d.info || {}; if (v) d.info[k] = v; else delete d.info[k]; });
+    const lenBox = h('div');
+    const drawLen = () => lenBox.replaceChildren(
+      h('div', { class: 'f' }, h('span', null, t('Längen in')), ui.seg([['mm', t('mm (metrisch)')], ['zoll', t('Zoll')]], eh, (v) => { eh = v; drawLen(); })),
+      h('div', { class: 'f' }, h('span', null, t('Lauflänge')), h('div', { class: 'zwei' }, rIn('lauf', 'min', true), rIn('lauf', 'max', true))),
+      h('div', { class: 'f' }, h('span', null, t('Lauflänge Revolver (falls abweichend)')), h('div', { class: 'zwei' }, rIn('laufRevolver', 'min', true), rIn('laufRevolver', 'max', true))),
+      h('div', { class: 'zwei' },
+        ui.field(t('Visierlinie höchstens'), rIn('visierLinie', 'max', true)),
+        ui.field(t('Visierlänge mindestens'), rIn('visierLaenge', 'min', true))));
+    drawLen();
+    const chips = (key, opts) => { const box = h('div', { class: 'chips' }); const draw = () => box.replaceChildren(...opts.map(([k, lab]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String((d[key] || []).indexOf(k) >= 0), onclick: () => { const a = (d[key] || []).slice(); const i = a.indexOf(k); if (i >= 0) a.splice(i, 1); else a.push(k); if (a.length) d[key] = a; else delete d[key]; draw(); } }, lab))); draw(); return box; };
+    const erlBox = h('div', { class: 'chips' });
+    const drawErl = () => erlBox.replaceChildren(...[['o', t('offene Visierung')], ['d', t('Diopter')], ['z', t('Optik/Rotpunkt')]].map(([k, lab]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String((d.erl || '').indexOf(k) >= 0), onclick: () => { let a = (d.erl || '').split('').filter(Boolean); const i = a.indexOf(k); if (i >= 0) a.splice(i, 1); else a.push(k); a = ['o', 'd', 'z'].filter((x) => a.indexOf(x) >= 0); if (a.length) d.erl = a.join(''); else delete d.erl; drawErl(); } }, lab)));
+    drawErl();
+    const lw = h('div');
+    const drawLw = () => lw.replaceChildren(...(d.art === 'LW' ? [
+      h('div', { class: 'f' }, h('span', null, t('Erlaubte Visierungen (Langwaffe)')), erlBox),
+      h('div', { class: 'f' }, h('span', null, t('Vergrößerung (Optik)')), h('div', { class: 'zwei' }, rIn('vergr', 'min'), rIn('vergr', 'max'))),
+      h('div', { class: 'zwei' },
+        ui.field(t('Anschlag'), sel('anschlag', [['stehend', t('stehend')], ['liegend', t('liegend')], ['voranschlag', t('Voranschlag')], ['aufgelegt', t('aufgelegt')], ['angestrichen', t('angestrichen')], ['spezial', t('Spezial')]])),
+        ui.field(t('Schaft'), sel('schaft', [['handel', t('handelsüblich')], ['beliebig', t('beliebig')], ['original', t('Original')]]))),
+      h('div', { class: 'zwei' },
+        ui.field(t('Zweibein'), ui.select([['', '—'], ['1', t('erlaubt')], ['0', t('nicht erlaubt')]], d.zb == null ? '' : String(d.zb), (v) => { if (v === '') delete d.zb; else d.zb = +v; })),
+        ui.field(t('Gewehrriemen'), ui.select([['', '—'], ['1', t('erlaubt')], ['0', t('nicht erlaubt')]], d.riemen == null ? '' : d.riemen ? '1' : '0', (v) => { if (v === '') delete d.riemen; else d.riemen = v === '1'; }))),
+      ui.field(t('Magazinkoppler'), ui.select([['', '—'], ['0', t('nicht erlaubt')], ['2', t('im Parcoursteil nicht erlaubt')]], d.koppler == null ? '' : String(d.koppler), (v) => { if (v === '') delete d.koppler; else d.koppler = +v; }))] : []));
+    drawLw();
+    const artSeg = form.querySelector('.seg');
+    if (artSeg) artSeg.addEventListener('click', () => setTimeout(drawLw, 0));
+    form.append(h('details', { class: 'doku', open: isNew ? null : '' },
+      h('summary', null, t('Regeln und Hinweise (optional)')),
+      h('div', { class: 'muted', style: { fontSize: '12px', margin: '6px 0' } }, t('Wie bei den Listen-Disziplinen: Die Werte erzeugen Hinweise beim Erfassen, schließen aber nie eine Waffe aus. Leer lassen, wenn unbekannt.')),
+      h('div', { class: 'zwei' }, ui.field(t('Kinderprogramm (Schuss)'), nIn('kinder')), ui.field(t('Höchstwert (Ringe)'), nIn('maxWert'))),
+      h('div', { class: 'zwei' }, ui.field(t('Mindest-Abzugsgewicht (g)'), nIn('abzug')), ui.field(t('Höchstgewicht Waffe (g)'), nIn('maxGew'))),
+      h('div', { class: 'zwei' }, ui.field(t('Mindestimpuls'), ui.text(d.minImpuls || '', (v) => { if (v) d.minImpuls = v; else delete d.minImpuls; })), ui.field(t('Visierung'), sel('visier', [['offen', t('offen')], ['optik', t('Optik')], ['beliebig', t('beliebig')]]))),
+      lenBox,
+      h('div', { class: 'zwei' }, ui.field(t('Kompensator'), sel('komp', [['ja', t('erlaubt')], ['nein', t('nicht erlaubt')]])), ui.field(t('Griff'), sel('griff', [['standard', t('beidseitig gleich')], ['einseitig', t('auch einseitig')], ['frei', t('beliebig')]]))),
+      h('div', { class: 'f' }, h('span', null, t('Erlaubte Bauart')), chips('bauart', ['pistole', 'revolver', 'revolver-sa', 'pistole-as', 'selbstlader', 'repetierer', 'einzellader', 'sonst'].map((k) => [k, SB.waffen.bauartName(k)]))),
+      h('div', { class: 'f' }, h('span', null, t('Magazin / Trommel (Patronen)')), h('div', { class: 'zwei' }, rIn('mag', 'min'), rIn('mag', 'max'))),
+      lw,
+      h('div', { class: 'zwei' }, ui.field(t('Distanz (m)'), info('distanz')), ui.field(t('Scheibe'), info('scheibe'))),
+      h('div', { class: 'zwei' }, ui.field(t('Kaliber / Geschoss'), info('kaliber')), ui.field(t('Zeitvorgabe'), info('zeit'))),
+      ui.field(t('Hinweistext'), h('textarea', { value: d.note || '', oninput: (e) => { if (e.target.value.trim()) d.note = e.target.value; else delete d.note; } }), t('Erscheint beim Erfassen als Hinweis.'))));
     sh.body.append(form);
     const check = () => {
       if (!String(d.nr || '').trim() || !String(d.titel || '').trim()) { ui.toast(t('Nummer und Bezeichnung sind nötig.'), true); return false; }
@@ -103,7 +157,7 @@
     const saveNew = () => {
       if (!check()) return;
       const c = Object.assign(SB.clone(d), { id: 'c-' + SB.uid(), src: 'Eigene', kopieVon: d.id });
-      delete c.wbkAbgeleitet; delete c.info;
+      delete c.wbkAbgeleitet;
       SB.disc.saveCustom(c);
       sh.close(true); ui.refresh(); ui.toast(t('Als eigene Disziplin gespeichert.'));
     };

@@ -168,7 +168,7 @@
   const kopfFeld = (label, val) => '<div><small>' + esc(label) + '</small>' + esc(val || '') + '</div>';
   function sigCell(e) {
     if (!e || !e.locked) return '';
-    return (e.signatur ? '<img class="sig" src="' + e.signatur + '" alt="">' : '') + '<div class="small">' + esc(e.aufsicht || '') + '</div>';
+    return (SB.bildOk(e.signatur) ? '<img class="sig" src="' + esc(e.signatur) + '" alt="">' : '') + '<div class="small">' + esc(e.aufsicht || '') + '</div>';
   }
   const hinweisFuss = () => '<div class="fuss">' + esc(t('Vorbefüllt mit der Schießbuch-App. Ort/Datum sowie Stempel und Unterschriften von Vorstand und Bedürfnisbeauftragtem werden handschriftlich ergänzt. Der Aufbau folgt dem WSV-Vordruck; maßgeblich ist das jeweils aktuelle Originalformular des Verbands.')) + '</div>';
   const unterschriften = () => '<div class="unterschriften"><div>' + esc(t('Ort / Datum')) + '</div><div>' + esc(t('Stempel & Unterschrift des Vorstandes lt. Vereinsregister')) + '</div><div>' + esc(t('Stempel & Unterschrift Bedürfnisbeauftragter')) + '</div></div>';
@@ -286,7 +286,7 @@
       if (o.fotos) {
         const withPhotos = list.filter((e) => e.fotos && e.fotos.length);
         if (withPhotos.length) {
-          html += '<div class="a4 flow neu"><h1>' + esc(t('Trefferbilder')) + '</h1><div class="fotos">' + withPhotos.map((e) => e.fotos.map((src) => '<figure><img src="' + src + '" alt=""><figcaption>' + esc(SB.fmtDate(e.datum) + ' · ' + (SB.entries.discOf(e) ? SB.disc.label(SB.entries.discOf(e)) : '')) + '</figcaption></figure>').join('')).join('') + '</div></div>';
+          html += '<div class="a4 flow neu"><h1>' + esc(t('Trefferbilder')) + '</h1><div class="fotos">' + withPhotos.map((e) => e.fotos.filter(SB.bildOk).map((src) => '<figure><img src="' + esc(src) + '" alt=""><figcaption>' + esc(SB.fmtDate(e.datum) + ' · ' + (SB.entries.discOf(e) ? SB.disc.label(SB.entries.discOf(e)) : '')) + '</figcaption></figure>').join('')).join('') + '</div></div>';
         }
       }
       return { html, landscape: false, flow: true, title: t('Persönliches Schießbuch'), file: 'Schiessbuch' };

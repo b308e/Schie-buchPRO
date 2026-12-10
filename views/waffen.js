@@ -26,6 +26,7 @@
           h('div', { class: 'badges', style: { marginTop: '5px' } },
             (() => { const k = SB.wbk.ofWaffe(w); return h('span', { class: 'b' + (k && k.art ? ' ' + k.art : ''), title: k ? SB.wbk.label(k) : '' }, w.erlaubnis === 'frei' ? t('erlaubnisfrei') : k && k.art ? SB.wbk.artName(k.art) : t('WBK')); })(),
             w.ueberkontingent ? h('span', { class: 'b rot' }, t('Überkontingent')) : null,
+            SB.hinweise.faellig(w).length ? h('span', { class: 'b rot', title: SB.hinweise.faellig(w).map((x) => x.text).join(' · ') }, t('Wartung fällig')) : null,
             w.archiviert ? h('span', { class: 'b' }, t('archiviert')) : null)),
         h('div', { class: 'zahl' }, h('b', { class: 'num' }, SB.fmtNum(c.total, 0)), h('span', null, t('Schuss'))));
     })));
@@ -48,6 +49,21 @@
         oninput: (e) => { w[k] = SB.laenge.ausEingabe(parseFloat(String(e.target.value).replace(',', '.')), w.laengeEinheit); } }));
     });
     drawLen();
+    const hinBox = h('div');
+    const drawHin = () => hinBox.replaceChildren(...(w.hinweise || []).map((x) => {
+      const seit = SB.hinweise.seit(w, x);
+      const fertig = !!x.fertig;
+      return h('div', { class: 'karte', style: { margin: '6px 0', padding: '8px', opacity: fertig ? '.6' : '1' } },
+        ui.field(t('Hinweis'), ui.text(x.text || '', (v) => { x.text = v; }, { placeholder: t('z. B. Reinigen') })),
+        h('div', { class: 'zwei' },
+          ui.field(t('nach … Schuss'), h('input', { type: 'number', min: '1', inputmode: 'numeric', value: x.schuss || '', oninput: (e) => { x.schuss = e.target.value ? Math.max(1, parseInt(e.target.value, 10)) : null; } })),
+          h('label', { class: 'f', style: { display: 'flex', gap: '8px', alignItems: 'center', marginTop: '22px' } }, h('input', { type: 'checkbox', style: { width: '22px', height: '22px', minHeight: 0 }, checked: !!x.wiederholen, onchange: (e) => { x.wiederholen = e.target.checked; } }), h('span', { style: { margin: 0, color: 'var(--ink)' } }, t('wiederkehrend')))),
+        h('div', { class: 'muted', style: { fontSize: '13px' } }, fertig ? t('Erledigt am {d}.', { d: SB.fmtDate(x.erledigt) }) : (x.schuss ? t('Seit dem Stand: {a} von {n} Schuss', { a: SB.fmtNum(seit, 0), n: SB.fmtNum(x.schuss, 0) }) : '') + (x.erledigt ? ' · ' + t('zuletzt erledigt am {d}', { d: SB.fmtDate(x.erledigt) }) : '')),
+        h('div', { class: 'btnzeile' },
+          fertig ? null : h('button', { class: 'btn sek klein', type: 'button', onclick: () => { SB.hinweise.erledigt(w, x); drawHin(); ui.toast(t('Als erledigt vermerkt. Mit „Speichern“ übernehmen.')); } }, t('Erledigt')),
+          h('button', { class: 'btn sek klein', type: 'button', onclick: () => { w.hinweise = w.hinweise.filter((y) => y !== x); drawHin(); } }, SB.icon('muell'), t('Entfernen'))));
+    }));
+    drawHin();
     const montBox = h('div');
     const drawMont = () => {
       if (w.visierungen.length < 2) { w.montiert = ''; montBox.replaceChildren(); return; }
@@ -186,6 +202,10 @@
         h('input', { type: 'checkbox', style: { width: '22px', height: '22px', minHeight: 0 }, checked: !!w.ueberkontingent, onchange: (e) => set('ueberkontingent', e.target.checked) }),
         h('span', { style: { margin: 0, color: 'var(--ink)' } }, t('Überkontingentwaffe (§ 14 Abs. 5 WaffG, Wettkampfnachweis)'))),
       ui.field(t('Schüsse vor der App (Startstand)'), h('input', { type: 'number', min: '0', inputmode: 'numeric', value: w.startZaehler || '', oninput: (e) => set('startZaehler', Math.max(0, parseInt(e.target.value, 10) || 0)) }), t('Optional – der Zähler addiert die Schüsse aus dem Schießbuch dazu.')),
+      h('h4', { style: { margin: '14px 0 4px' } }, t('Hinweise (z. B. Wartung)')),
+      h('div', { class: 'muted', style: { fontSize: '12px' } }, t('Beispiel: „Reinigen“ nach 5000 Schuss. Die Schüsse werden ab dem Anlegen bzw. ab „Erledigt“ gezählt. Fällige Hinweise erscheinen am Waffenschrank und im Eintrag.')),
+      hinBox,
+      h('button', { class: 'btn sek klein', type: 'button', onclick: () => { (w.hinweise = w.hinweise || []).push(SB.hinweise.neu(w)); drawHin(); } }, SB.icon('plus'), t('Hinweis hinzufügen')),
       ui.field(t('Notizen'), h('textarea', { value: w.notiz || '', oninput: (e) => set('notiz', e.target.value) }))
     );
     const save = () => {

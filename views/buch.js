@@ -108,7 +108,8 @@
       box.replaceChildren(...parts);
     };
     const filt = h('div', { class: 'zwei', style: { marginTop: '8px' } },
-      ui.select([['', t('Alle Waffen')]].concat(ws.map((w) => [w.id, SB.waffen.label(w)])), f.waffe, (v) => { f.waffe = v; draw(); }),
+      ui.select([['', t('Alle Waffen')], ['@KW', t('Alle Kurzwaffen')], ['@LW', t('Alle Langwaffen')]].concat(ws.map((w) => [w.id, SB.waffen.label(w)])), f.waffe || (f.art ? '@' + f.art : ''),
+        (v) => { if (v.charAt(0) === '@') { f.waffe = ''; f.art = v.slice(1); } else { f.waffe = v; f.art = ''; } ui.refresh(); }),
       ui.select([['', t('Alle Anlässe')], ['wk', t('Nur Wettkämpfe')]].concat(SB.ANLAESSE.map((a) => [a[0], t(a[1])])), f.anlass, (v) => { f.anlass = v; draw(); }));
     filt.querySelectorAll('select').forEach((s) => s.classList.add('inp'));
     const days = SB.state.meta.lastBackup ? (Date.now() - Date.parse(SB.state.meta.lastBackup)) / 864e5 : Infinity;
@@ -120,7 +121,7 @@
     main.append(
       h('div', { class: 'suche' }, SB.icon('suche'), h('input', { type: 'search', class: 'inp', placeholder: t('Suchen (Disziplin, Waffe, Ort …)'), 'aria-label': t('Suche'), value: f.q, oninput: (e) => { f.q = e.target.value; draw(); } })),
       filt,
-      h('div', { style: { marginTop: '8px' } }, ui.seg([['', t('Alle')], ['KW', t('Kurzwaffe')], ['LW', t('Langwaffe')]], f.art || '', (v) => { f.art = v; draw(); })),
+      SB.state.settings.buchReiter !== false ? h('div', { style: { marginTop: '8px' } }, ui.seg([['', t('Alle')], ['KW', t('Kurzwaffe')], ['LW', t('Langwaffe')]], f.art || '', (v) => { f.art = v; if (v) f.waffe = ''; ui.refresh(); })) : null,
       all.length >= 5 && bTage > 0 && days > bTage && zeigeHinweis && (sit.hinweis = true) ? h('div', { class: 'hinweis backup-erinnerung' }, t('Deine Daten liegen nur auf diesem Gerät. Erstelle ab und zu ein Backup.'), ' ', h('button', { class: 'btn klein', type: 'button', onclick: () => ui.go('backup') }, t('Jetzt sichern'))) : null,
       box);
     draw();
@@ -339,8 +340,9 @@
       if (d && w && d.art !== 'SG' && d.art !== w.art && w.art && !(d.artAuch && d.artAuch.indexOf(w.art) >= 0)) nodes.push(h('div', { class: 'hinweis warn' }, t('Achtung: Die Disziplin ist für {a} vorgesehen, die gewählte Waffe ist eine {b}.', { a: d.art === 'KW' ? t('Kurzwaffe') : t('Langwaffe'), b: w.art === 'KW' ? t('Kurzwaffe') : t('Langwaffe') })));
       const chk = d && w ? SB.disc.check(d, w) : [];
       chk.forEach((x) => nodes.push(h('div', { class: x.info ? 'hinweis' : 'hinweis warn' }, t('Hinweis:') + ' ' + x.msg)));
+      SB.hinweise.faellig(w).forEach((x) => nodes.push(h('div', { class: 'hinweis warn' }, t('Wartung: {t} (fällig nach {n} Schuss, seit der letzten Erledigung {a}).', { t: x.text, n: SB.fmtNum(x.schuss, 0), a: SB.fmtNum(SB.hinweise.seit(w, x), 0) }))));
       // Kurzinfo ohne die Angaben, zu denen schon ein Hinweis steht (keine doppelte Zeile)
-      const QK = { abzug: ['Mindestabzug'], gewicht: ['Max. Gewicht'], visier: ['Visierung'], vergr: ['Visierung'], zubehoer: ['Zweibein', 'Gewehrriemen', 'Magazinkoppler'], komp: ['Kompensator'], griff: ['Griff'], lauf: ['Lauflänge'], bauart: ['Bauart'], mag: ['Magazin / Trommel'], kaliber: ['Kaliber'] };
+      const QK = { abzug: ['Mindestabzug'], gewicht: ['Max. Gewicht'], visier: ['Visierung'], vergr: ['Visierung'], zubehoer: ['Zweibein', 'Gewehrriemen', 'Magazinkoppler'], komp: ['Kompensator'], griff: ['Griff'], lauf: ['Lauflänge'], visierLinie: ['Visierlinie'], bauart: ['Bauart'], mag: ['Magazin / Trommel'], kaliber: ['Kaliber'] };
       const doppelt = new Set();
       chk.forEach((x) => (QK[x.k] || []).forEach((l) => doppelt.add(t(l))));
       if (d && d.art === 'SG') nodes.push(h('div', { class: 'hinweis' }, t('Armbrust/Bogen: Training und Fortschritt – keine Schusswaffe, daher keine Waffenprüfung und kein Eintrag in den Waffennachweisen.')));
@@ -807,6 +809,7 @@
         verlaufBox,
         h('h3', null, t('Trefferbild')),
         fotoBox,
+        SB.wetter && SB.wetter.sichtbar(e) ? SB.wetter.panel(e, ro, mark) : null,
         h('details', { class: 'notizen', open: !!e.notiz },
           h('summary', null, t('Notizen')),
           h('div', { class: 'f' }, h('textarea', { value: e.notiz || '', disabled: ro(), placeholder: t('Wind, Licht, Auffälligkeiten …'), oninput: (ev) => { e.notiz = ev.target.value; mark(); } }))),

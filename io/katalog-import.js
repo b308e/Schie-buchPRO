@@ -162,6 +162,8 @@
     if (o.lauf && typeof o.lauf === 'object') rec.lauf = { min: num(o.lauf.min), max: num(o.lauf.max) };
     if (o.laufRevolver && typeof o.laufRevolver === 'object') rec.laufRevolver = { min: num(o.laufRevolver.min), max: num(o.laufRevolver.max) };
     if (o.visierLaenge && typeof o.visierLaenge === 'object' && num(o.visierLaenge.min)) rec.visierLaenge = { min: num(o.visierLaenge.min) };
+    if (o.visierLinie && typeof o.visierLinie === 'object' && num(o.visierLinie.max)) rec.visierLinie = { max: num(o.visierLinie.max) };
+    { const hb = num(o.halb), kd = num(o.kinder), mw = num(o.maxWert); if (hb > 0) rec.halb = Math.round(hb); if (kd > 0) rec.kinder = Math.round(kd); if (mw > 0) rec.maxWert = mw; }
     if (o.geraet === 'armbrust' || o.geraet === 'bogen') { rec.geraet = o.geraet; rec.art = 'SG'; }
     if (o.wbkAbgeleitet) rec.wbkAbgeleitet = true;
     // Regeln für Waffenhinweise (optional): Freie Klasse, Kompensator erlaubt, höchste Griffart, keine Bedürfnisbescheinigung
@@ -222,7 +224,7 @@
   };
 
   // ---------- Abgleich & Übernahme ----------
-  const FIELDS = ['titel', 'waffe', 'nr2', 'art', 'wbk', 'wbkAbgeleitet', 'einheit', 'schuss', 'phasen', 'abzug', 'maxGew', 'minImpuls', 'visier', 'lauf', 'laufRevolver', 'visierLaenge', 'geraet', 'info', 'fk', 'fk30', 'komp', 'griff', 'keinBed', 'erl', 'vergr', 'anschlag', 'schaft', 'riemen', 'zb', 'koppler', 'opt', 'orig', 'note', 'bauart', 'mag', 'artAuch'];
+  const FIELDS = ['titel', 'waffe', 'nr2', 'art', 'wbk', 'wbkAbgeleitet', 'einheit', 'schuss', 'halb', 'kinder', 'maxWert', 'visierLinie', 'phasen', 'abzug', 'maxGew', 'minImpuls', 'visier', 'lauf', 'laufRevolver', 'visierLaenge', 'geraet', 'info', 'fk', 'fk30', 'komp', 'griff', 'keinBed', 'erl', 'vergr', 'anschlag', 'schaft', 'riemen', 'zb', 'koppler', 'opt', 'orig', 'note', 'bauart', 'mag', 'artAuch'];
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   K.plan = function (parsed, verbandOverride) {

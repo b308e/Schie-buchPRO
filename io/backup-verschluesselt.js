@@ -47,6 +47,8 @@
       try { j = JSON.parse(text); } catch (e) { throw new Error('format'); }
       if (!j || j.format !== FORMAT || !j.data) throw new Error('format');
       if (j.version > 1) throw new Error('version');
+      // Die Rundenzahl steht in der Datei: eine absurd hohe Zahl würde die App einfrieren
+      if (!Number.isInteger(j.iter) || j.iter < 100000 || j.iter > 5000000) throw new Error('format');
       if (!C.available()) throw new Error('crypto');
       let pt;
       try {

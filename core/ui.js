@@ -126,6 +126,7 @@
     versionen: { title: 'Versionsverlauf', back: true },
     recht: { title: 'Rechtsgrundlagen', back: true },
     komfort: { title: 'Komfortfunktionen', back: true },
+    wetter: { title: 'Wetter und Standort', back: true },
     teilen: { title: 'Datei empfangen', back: true },
   };
   // Komfortfunktionen (Nachweise, Quartals-Erinnerung, Adresse/WBK/Sachkunde im Profil): nur bei ausdrücklicher Wahl
@@ -140,7 +141,10 @@
   ui.go = (r) => { location.hash = '#/' + r; };
 
   const LOGO = '<circle cx="20" cy="20" r="18" fill="#232A30" stroke="#C9993A" stroke-width="2"/><circle cx="20" cy="20" r="11.5" fill="none" stroke="#F3F4F0" stroke-width="1.6"/><circle cx="20" cy="20" r="5.5" fill="#F3F4F0"/><circle cx="20" cy="20" r="1.6" fill="#C9993A"/>';
-  ui.logo = () => { const s = SB.svg(LOGO, '0 0 40 40'); s.setAttribute('class', 'logo'); s.removeAttribute('stroke'); return s; };
+  ui.logo = () => { const s = SB.svg(LOGO, '0 0 40 40'); s.setAttribute('class', 'logo'); s.removeAttribute('stroke'); s.style.touchAction = 'manipulation';
+    let taps = [];
+    s.addEventListener('click', () => { const n = Date.now(); taps = taps.filter((x) => n - x < 1200); taps.push(n); if (taps.length >= 3) { taps = []; if (SB.spiel) SB.spiel.open(); } });
+    return s; };
 
   ui.render = function () {
     const app = document.getElementById('app');
@@ -211,6 +215,7 @@
       item('sync', t('Vereinssoftware (Sync)'), () => ui.go('sync')),
       item('sync', t('Clubshot'), () => ui.go('clubshot')),
       item('stern', t('Komfortfunktionen'), () => ui.go('komfort')),
+      item('wolke', t('Wetter und Standort'), () => ui.go('wetter')),
       item('info', t('Info & Hilfe'), () => ui.go('info')),
       item('info', t('Rechtsgrundlagen'), () => ui.go('recht')),
       item('uhr', t('Versionsverlauf'), () => ui.go('versionen')),
@@ -222,7 +227,9 @@
         h('div', { class: 'f' }, h('span', null, t('Darstellung')),
           ui.seg([['auto', t('Automatisch')], ['light', t('Hell')], ['dark', t('Dunkel')]], SB.state.settings.theme, (v) => { SB.state.settings.theme = v; SB.persist(); ui.applyTheme(); })),
         h('div', { class: 'f' }, h('span', null, t('Plus-Knopf „Neuer Eintrag“ in jedem Reiter')),
-          ui.seg([[false, t('Aus')], [true, t('Ein')]], !!SB.state.settings.plusUeberall, (v) => { SB.state.settings.plusUeberall = v; SB.persist(); ui.refresh(); }))),
+          ui.seg([[false, t('Aus')], [true, t('Ein')]], !!SB.state.settings.plusUeberall, (v) => { SB.state.settings.plusUeberall = v; SB.persist(); ui.refresh(); })),
+        h('div', { class: 'f' }, h('span', null, t('Reiter Alle / Kurzwaffe / Langwaffe im Schießbuch')),
+          ui.seg([[false, t('Aus')], [true, t('Ein')]], SB.state.settings.buchReiter !== false, (v) => { SB.state.settings.buchReiter = v; SB.persist(); ui.refresh(); }))),
       h('div', { class: 'menu-version', 'data-version': SB.VERSION }, t('Schießbuch · Version {v}', { v: SB.VERSION }))
     );
     sh.body.append(body);

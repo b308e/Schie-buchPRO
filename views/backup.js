@@ -31,6 +31,7 @@
       h('div', { class: 'btnzeile voll' }, ...SB.io.exporters().map((x) =>
         h('button', { class: 'btn' + (x.sek ? ' sek' : ''), type: 'button', onclick: () => x.run({ fotos: withFotos }) }, x.icon ? SB.icon(x.icon) : null, x.label()))),
       h('div', { class: 'hilfe muted', style: { fontSize: '13px' } }, t('CSV öffnet sich in Excel/Numbers (Trennzeichen Semikolon, UTF-8). Das JSON-Backup enthält alles inkl. Unterschriften und Prüfsummen.')),
+      h('div', { class: 'hinweis' }, t('Das JSON-Backup enthält persönliche Daten wie WBK-Nummern und Adresse im Klartext. Zum Weitergeben oder Ablegen außerhalb dieses Geräts die verschlüsselte Sicherung nehmen. Zugangsdaten (Sync- und Clubshot-Token) werden nie mitgesichert; nach dem Einspielen auf einem neuen Gerät trägst du sie neu ein.')),
 
       // eigene Abschnitte der Formate (verschlüsselt, Cloud, …)
       ...SB.io.sections().flatMap((x) => [
@@ -39,6 +40,7 @@
         x.build(() => withFotos)]),
 
       h('h3', null, t('Importieren')),
+      h('p', { class: 'muted', style: { fontSize: '14px', marginTop: 0 } }, t('Spiele nur Dateien ein, die von dir oder aus einer Quelle stammen, der du vertraust.')),
       h('div', { class: 'btnzeile' }, h('label', { class: 'btn sek', style: { cursor: 'pointer' } }, SB.icon('install'), t('Datei wählen (JSON oder CSV)'),
         h('input', { type: 'file', accept: '.json,.csv,application/json,text/csv,text/plain', hidden: true, onchange: async (ev) => {
           const f = ev.target.files && ev.target.files[0];

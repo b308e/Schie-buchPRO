@@ -10,6 +10,8 @@
     ['Allgemeine Waffengesetz-Verordnung (AWaffV)', 'https://www.gesetze-im-internet.de/awaffv/', 'gesetze-im-internet.de'],
     ['Allgemeine Verwaltungsvorschrift zum Waffengesetz (WaffVwV)', 'https://www.Innenministerium.Bayern.de/assets/stmi/sus/inneresicherheit/ie_waffenrecht_waffvwv_20120322.pdf', 'Fassung vom 22.03.2012, Bayerisches Staatsministerium des Innern'],
     ['Schießstandrichtlinien', 'https://www.dsb.de/fileadmin/dsb/migration_assets/recht_schiessstandrichtlinie.pdf', 'Deutscher Schützenbund'],
+    ['Sachkundeprüfung – Fragenkatalog (§ 7 WaffG)', 'https://www.bva.bund.de/DE/Services/Buerger/Ausweis-Dokumente-Recht/Waffenrecht/Sachkundepruefung/sachkunde_node.html', 'Bundesverwaltungsamt'],
+    ['XWaffe-Dolmetscher (Waffendaten und Codes für das Nationale Waffenregister)', 'https://xwaffe.de/', 'xwaffe.de'],
   ];
   // [Verband, Titel, Datum (Genehmigung bzw. Veröffentlichung beim BVA), Datei]
   const DSB = [

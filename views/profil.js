@@ -6,22 +6,42 @@
   const inp = (obj, key, o) => ui.text(obj[key], bind(obj, key), o);
 
   // Waffenbesitzkarten: Art (grün, gelb, rot), Nummer, ausstellende Behörde
+  // Eine eingetragene WBK ist gesperrt (Schutz vor versehentlicher Änderung); Entsperren gilt nur, solange die App offen ist
+  const frei = new WeakSet();
   function wbkListe() {
     const box = h('div', { class: 'wbk-liste' });
-    const draw = () => box.replaceChildren(
-      ...SB.wbk.list().map((k) => h('div', { class: 'karte wbk-karte' },
+    const feld = (lab, v) => h('div', { class: 'f' }, h('span', null, lab), h('div', { style: { padding: '10px 0', fontWeight: '600' } }, v || '–'));
+    const karte = (k) => {
+      const zu = !!k.nr && !frei.has(k);
+      if (zu) {
+        return h('div', { class: 'karte wbk-karte' },
+          h('div', { class: 'zwei' }, feld(t('Art der WBK'), k.art ? SB.wbk.artName(k.art) : ''), feld(t('WBK-Nummer'), k.nr)),
+          feld(t('Ausstellende Behörde'), k.behoerde),
+          h('div', { class: 'btnzeile' },
+            h('span', { class: 'muted', style: { fontSize: '13px', flex: '1' } }, SB.icon('schloss'), ' ', t('gesperrt'), ' · ', t('{n} Waffen eingetragen', { n: SB.wbk.nutzer(k) })),
+            h('button', { class: 'btn sek klein', type: 'button', onclick: async () => {
+              const n = SB.wbk.nutzer(k);
+              if (!(await ui.confirm(n ? t('WBK entsperren? Eine geänderte Nummer gilt dann für alle {n} Waffen dieser Karte.', { n }) : t('WBK entsperren und bearbeiten?'), { ok: t('Entsperren') }))) return;
+              frei.add(k); draw();
+            } }, t('Entsperren'))));
+      }
+      return h('div', { class: 'karte wbk-karte' },
         h('div', { class: 'f' }, h('span', null, t('Art der WBK')), ui.seg(SB.wbk.arten(), k.art, (v) => { k.art = v; SB.save(); })),
         h('div', { class: 'zwei' },
           ui.field(t('WBK-Nummer'), ui.text(k.nr, SB.debounce((v) => SB.wbk.umbenennen(k, v), 300), { autocomplete: 'off', autocapitalize: 'characters' })),
           ui.field(t('Ausstellende Behörde'), ui.text(k.behoerde, bind(k, 'behoerde'), { placeholder: t('z. B. Landratsamt …') }))),
         h('div', { class: 'btnzeile' },
           h('span', { class: 'muted', style: { fontSize: '13px', flex: '1' } }, t('{n} Waffen eingetragen', { n: SB.wbk.nutzer(k) })),
+          k.nr ? h('button', { class: 'btn klein', type: 'button', onclick: () => { frei.delete(k); SB.save(); draw(); ui.toast(t('WBK gesperrt.')); } }, SB.icon('schloss'), t('Sperren')) : null,
           h('button', { class: 'btn sek klein', type: 'button', onclick: async () => {
             const n = SB.wbk.nutzer(k);
             if (n && !(await ui.confirm(t('Auf dieser WBK sind {n} Waffen eingetragen. Beim Entfernen verlieren sie die Zuordnung. Trotzdem entfernen?', { n }), { ok: t('Entfernen'), danger: true }))) return;
             SB.wbk.entfernen(k); draw();
-          } }, SB.icon('muell'), t('Entfernen'))))),
-      h('button', { class: 'btn sek', type: 'button', onclick: () => { SB.wbk.list().push(SB.wbk.blank()); SB.save(); draw(); } }, SB.icon('plus'), t('WBK hinzufügen')));
+          } }, SB.icon('muell'), t('Entfernen'))));
+    };
+    const draw = () => box.replaceChildren(
+      ...SB.wbk.list().map(karte),
+      h('button', { class: 'btn sek', type: 'button', onclick: () => { const k = SB.wbk.blank(); frei.add(k); SB.wbk.list().push(k); SB.save(); draw(); } }, SB.icon('plus'), t('WBK hinzufügen')));
     draw();
     return box;
   }

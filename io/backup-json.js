@@ -7,9 +7,13 @@
     toJSON(opt) {
       opt = opt || {};
       const data = SB.clone(SB.state);
+      // Zugangsdaten gehören nie in eine Sicherung
       data.settings.sync.token = '';
+      if (data.settings.clubshot) data.settings.clubshot.token = '';
       if (data.meta) delete data.meta.synced;
       if (!opt.fotos) data.eintraege.forEach((e) => { e.fotos = []; });
+      // Wetter und Standort nur, wenn der Nutzer das so eingestellt hat
+      if (SB.wetter && !SB.wetter.fuerBackup()) data.eintraege.forEach((e) => { delete e.wetter; });
       // Sachkundenachweis (Datei im Gerätespeicher) nur auf Wunsch des Nutzers mitsichern
       delete data._docs;
       if (SB.state.settings.backupSachkunde && SB.backup._sk && data.profile && data.profile.sachkunde) data._docs = { sachkunde: SB.backup._sk };
@@ -41,7 +45,8 @@
       if (j.version > 1) throw new Error(t('Das Backup stammt aus einer neueren Version.'));
       const d = j.data;
       if (!Array.isArray(d.eintraege) || !Array.isArray(d.waffen)) throw new Error(t('Das Backup ist unvollständig.'));
-      return d;
+      // Fremde Dateien nie ungeprüft übernehmen: Bilder, Wetterblock, Kennungen
+      return SB.bereinigen(d);
     },
     apply(d, mode) {
       const S = SB.state, r = { added: 0, updated: 0, skipped: 0, waffen: 0 };
