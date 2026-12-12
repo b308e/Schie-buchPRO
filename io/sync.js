@@ -103,6 +103,7 @@
     },
 
     async post(env) {
+      if (SB.tresor && SB.tresor.zu()) throw new Error(t('Der Tresor ist geschlossen. Bitte zuerst öffnen (Menü › Tresor).'));
       const o = cfg();
       const bad = S.urlProblem(o.url);
       if (bad) throw new Error(bad);

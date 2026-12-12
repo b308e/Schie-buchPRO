@@ -167,6 +167,7 @@
       return env;
     },
     async post(env) {
+      if (SB.tresor && SB.tresor.zu()) throw new Error(t('Der Tresor ist geschlossen. Bitte zuerst öffnen (Menü › Tresor).'));
       const bad = SB.sync.urlProblem(P.url());
       if (bad) throw new Error(bad);
       if (!P.token()) throw new Error(t('Bitte zuerst den Token eintragen.'));

@@ -9,6 +9,7 @@
   SB.defaults = function () {
     return {
       v: 1,
+      tresor: null,
       settings: {
         lang: 'de',
         theme: 'auto',
@@ -24,6 +25,8 @@
         backupTage: 30,
         plusUeberall: false,
         wetter: { an: false, stellen: 5, inBackup: true, inSync: false },
+        sperre: { an: false, minuten: 2, salt: '', iter: 0, hash: '', bio: '', fehl: 0, bis: 0 },
+        updPruefen: true,
         cloud: { provider: 'google', google: { clientId: '' }, onedrive: { clientId: '', tenant: 'common' }, keep: 0, last: null },
         clubshot: { url: '', user: '', alle: false, wMap: {}, token: '', proUrl: 'https://svb-dev.myclubshot.de/api/v1/shooting/sync/schiessbuch-pro' },
         sync: { url: '', method: 'POST', authHeader: 'Authorization', token: '', auto: false, fotos: false, signaturen: true, deviceId: SB.uid() },
@@ -94,6 +97,10 @@
       });
     }
     if (Array.isArray(d.waffen)) d.waffen = d.waffen.filter((w) => obj(w) && typeof w.id === 'string' && w.id);
+    if ('tresor' in d) {
+      const b = d.tresor, ok = obj(b) && ['salt', 'iv', 'ct'].every((k) => typeof b[k] === 'string' && b[k].length < 40e6 && /^[A-Za-z0-9+/=]*$/.test(b[k])) && Number.isInteger(b.iter) && b.iter >= 100000 && b.iter <= 5000000;
+      d.tresor = ok ? { v: 1, salt: b.salt, iter: b.iter, iv: b.iv, ct: b.ct } : null;
+    }
     return d;
   };
 
@@ -117,7 +124,7 @@
 
   SB.persist = function () {
     try {
-      localStorage.setItem(KEY, JSON.stringify(SB.state));
+      localStorage.setItem(KEY, SB.tresor && SB.tresor.aktiv() ? SB.tresor.serialisieren() : JSON.stringify(SB.state));
       SB.saveFailed = false;
       return true;
     } catch (e) {
@@ -173,29 +180,28 @@
   };
 
   // ---------- Waffenbesitzkarten (ab 0.17) ----------
-  // Im Profil: Liste { id, art: 'gruen' | 'gelb' | 'rot' | '', nr, behoerde }. Die Waffe verweist über ihre WBK-Nummer (w.wbkNr)
-  // auf eine dieser Karten; so bleiben Waffen-Import/-Export, Sync und ältere Daten unverändert.
+  // Im Profil: Liste { id, art: 'gruen' | 'gelb' | 'rot' | '', nr, behoerde }. Die Waffe verweist über die Kennung der Karte (w.wbkId)
+  // auf sie; die Nummer selbst liegt im Tresor. w.wbkNr gibt es nur noch beim Import und bei alten Daten.
   SB.wbk = {
     arten: () => [['gruen', t('Grün')], ['gelb', t('Gelb')], ['rot', t('Rot')]],
     artName: (a) => ({ gruen: t('Grüne WBK'), gelb: t('Gelbe WBK'), rot: t('Rote WBK') }[a] || t('WBK')),
     list: () => (Array.isArray(SB.state.profile.wbks) ? SB.state.profile.wbks : (SB.state.profile.wbks = [])),
     get: (nr) => (nr ? SB.wbk.list().find((k) => k.nr === String(nr).trim()) || null : null),
-    ofWaffe: (w) => (w && w.erlaubnis !== 'frei' ? SB.wbk.get(w.wbkNr) : null),
+    ofWaffe: (w) => (w && w.erlaubnis !== 'frei' ? SB.wbk.list().find((k) => k.id && k.id === w.wbkId) || SB.wbk.get(w.wbkNr) : null),
     blank: () => ({ id: SB.uid(), art: '', nr: '', behoerde: '' }),
     label: (k) => (k ? (k.nr || '?') + (k.art ? ' · ' + SB.wbk.artName(k.art) : '') + (k.behoerde ? ' · ' + k.behoerde : '') : '—'),
     // Neue Nummer einer Karte: Waffen mit der alten Nummer ziehen mit
     umbenennen(k, nr) {
-      const alt = k.nr; nr = String(nr || '').trim();
-      if (alt) SB.state.waffen.forEach((w) => { if (w.wbkNr === alt) w.wbkNr = nr; });
+      nr = String(nr || '').trim();
       k.nr = nr;
       SB.save();
     },
     entfernen(k) {
       SB.state.profile.wbks = SB.wbk.list().filter((x) => x !== k);
-      if (k.nr) SB.state.waffen.forEach((w) => { if (w.wbkNr === k.nr) w.wbkNr = ''; });
+      SB.state.waffen.forEach((w) => { if (w.wbkId === k.id) w.wbkId = ''; });
       SB.save();
     },
-    nutzer: (k) => (k && k.nr ? SB.state.waffen.filter((w) => w.wbkNr === k.nr).length : 0),
+    nutzer: (k) => (k && k.id ? SB.state.waffen.filter((w) => w.wbkId === k.id).length : 0),
     // Übernahme alter Daten: WBK-Nummer aus dem Profil und aus den Waffen werden zu Karten (Art und Behörde leer). Rückgabe: Anzahl neuer Karten
     abgleich() {
       const P = SB.state.profile, L = SB.wbk.list();
@@ -203,7 +209,11 @@
       const add = (nr) => { nr = String(nr || '').trim(); if (nr && !L.some((k) => k.nr === nr)) { L.push(Object.assign(SB.wbk.blank(), { nr })); n++; } };
       add(P.wbkNr);
       if (P.wbkNr) P.wbkNr = ''; // Einzelfeld ist ab 0.17 durch die Liste ersetzt
-      SB.state.waffen.forEach((w) => { if (w.wbkNr) { w.wbkNr = String(w.wbkNr).trim(); add(w.wbkNr); } });
+      L.forEach((k) => { if (!k.id) k.id = SB.uid(); });
+      SB.state.waffen.forEach((w) => {
+        if (w.wbkNr) { w.wbkNr = String(w.wbkNr).trim(); add(w.wbkNr); const k = SB.wbk.get(w.wbkNr); if (k) { w.wbkId = k.id; w.wbkNr = ''; } }
+        else if (w.wbkNr === '' && w.wbkId === undefined) w.wbkId = '';
+      });
       return n;
     },
   };
@@ -889,27 +899,52 @@
     },
     remove(id) { SB.state.eintraege = SB.state.eintraege.filter((e) => e.id !== id); SB.persist(); },
     // Inhalt, der durch die Unterschrift abgesichert wird
-    canonical(e) {
+    canonical(e, ser) {
       const o = SB.clone(e);
-      ['hash', 'locked', 'lockedAt', 'audit', 'updatedAt', 'createdAt', 'fotos', 'wetter'].forEach((k) => delete o[k]);
+      ['hash', 'locked', 'lockedAt', 'audit', 'updatedAt', 'createdAt', 'fotos', 'wetter', 'snapSerial'].forEach((k) => delete o[k]);
+      // Seriennummer im Tresor: in der ursprünglichen Reihenfolge wieder einsetzen (ser = Wert aus Tresor oder aktuelle Waffe)
+      if (e.snapSerial === 'tresor' && o.waffeSnap && ser !== undefined) {
+        const n = {};
+        SB.tresor.snapOrder.forEach((k) => { if (k === 'serial') n.serial = ser; else if (k in o.waffeSnap) n[k] = o.waffeSnap[k]; });
+        o.waffeSnap = n;
+      }
       return JSON.stringify(o);
     },
     async lock(e) {
       const w = SB.waffen.get(e.waffeId), d = SB.disc.get(e.disziplinId);
-      e.waffeSnap = w ? { name: w.name, hersteller: w.hersteller, kaliber: w.kaliber, serial: w.serial, art: w.art } : (e.waffeArt ? { name: e.waffeArt === 'LW' ? 'Ohne Waffe (Langwaffe)' : 'Ohne Waffe (Kurzwaffe)', art: e.waffeArt } : null);
+      e.waffeSnap = w ? (SB.tresor && SB.tresor.aktiv() ? { name: w.name, hersteller: w.hersteller, kaliber: w.kaliber, art: w.art } : { name: w.name, hersteller: w.hersteller, kaliber: w.kaliber, serial: w.serial, art: w.art }) : (e.waffeArt ? { name: e.waffeArt === 'LW' ? 'Ohne Waffe (Langwaffe)' : 'Ohne Waffe (Kurzwaffe)', art: e.waffeArt } : null);
       e.discSnap = d ? { src: d.src, nr: d.nr, titel: d.titel, waffe: d.waffe, art: d.art, schuss: d.schuss || null } : null;
       e.fotoDigests = await Promise.all((e.fotos || []).map((f) => SB.hash(f)));
       // Wetter und Standort sind über eine eigene Prüfsumme abgesichert; so bleibt die Unterschrift gültig, wenn der Block im Backup fehlt
       if (e.wetter) e.wetterDigest = await SB.hash(JSON.stringify(e.wetter)); else delete e.wetterDigest;
+      delete e.snapSerial;
+      delete e.snapSerial;
       e.locked = true;
       e.lockedAt = SB.nowIso();
       e.hash = await SB.hash(SB.entries.canonical(e));
       e.audit = (e.audit || []).concat([{ at: e.lockedAt, aktion: 'gesperrt', hash: e.hash }]);
       return e;
     },
-    async verify(e) {
-      if (!e.locked || !e.hash) return false;
-      if ((await SB.hash(SB.entries.canonical(e))) !== e.hash) return false;
+    // Status: 'ok' | 'bad' | 'zu' (Tresor geschlossen) | 'fehlt' (Seriennummer fehlt, bitte bei der Waffe nachtragen)
+    async verifyStatus(e) {
+      if (!e.locked || !e.hash) return 'bad';
+      if (e.snapSerial === 'tresor') {
+        const T = SB.tresor;
+        if (T.zu()) return 'zu';
+        const w = SB.waffen.get(e.waffeId), live = w ? w.serial || '' : '';
+        const g = T.snapSerial(e.id), cands = [];
+        if (g !== undefined) cands.push(g);
+        if (live && cands.indexOf(live) < 0) cands.push(live);
+        if (!cands.length) cands.push('');
+        let treffer = null;
+        for (const c of cands) if ((await SB.hash(SB.entries.canonical(e, c))) === e.hash) { treffer = c; break; }
+        if (treffer === null) return g === undefined && !live ? 'fehlt' : 'bad';
+        if (g === undefined) T.snapMerken(e.id, treffer);
+      } else if ((await SB.hash(SB.entries.canonical(e))) !== e.hash) return 'bad';
+      return (await SB.entries.restPruefen(e)) ? 'ok' : 'bad';
+    },
+    async verify(e) { return (await SB.entries.verifyStatus(e)) === 'ok'; },
+    async restPruefen(e) {
       // Trefferbilder sind über Einzel-Prüfsummen abgesichert (fehlen sie, z. B. nach Backup ohne Bilder, gilt der Rest)
       const f = e.fotos || [], d = e.fotoDigests || [];
       for (let i = 0; i < f.length; i++) if ((await SB.hash(f[i])) !== d[i]) return false;
@@ -918,10 +953,10 @@
     },
     unlock(e) {
       e.audit = (e.audit || []).concat([{ at: SB.nowIso(), aktion: 'entsperrt', hash: e.hash }]);
-      e.locked = false; e.lockedAt = null; e.hash = null; e.signatur = ''; delete e.fotoDigests; delete e.wetterDigest;
+      e.locked = false; e.lockedAt = null; e.hash = null; e.signatur = ''; delete e.fotoDigests; delete e.wetterDigest; delete e.snapSerial;
       return e;
     },
-    waffeOf: (e) => SB.waffen.get(e.waffeId) || e.waffeSnap || null,
+    waffeOf: (e) => SB.waffen.get(e.waffeId) || (e.waffeSnap && e.snapSerial === 'tresor' && SB.tresor && SB.tresor.snapSerial(e.id) !== undefined ? Object.assign({}, e.waffeSnap, { serial: SB.tresor.snapSerial(e.id) }) : e.waffeSnap) || null,
     discOf: (e) => SB.disc.get(e.disziplinId) || (e.discSnap ? Object.assign({ id: e.disziplinId }, e.discSnap) : null),
   };
 

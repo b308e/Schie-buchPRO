@@ -26,6 +26,8 @@
       for (let guard = 0; guard < 5; guard++) {
         const imp = SB.io.importers().find((i) => i.detect(text, f));
         if (!imp) return;
+        // Importe schreiben Seriennummern und WBK-Nummern: bei geschlossenem Tresor erst öffnen
+        if (SB.tresor && SB.tresor.zu() && !(await SB.tresor.fragen())) return;
         let r;
         try { r = await imp.run(text, f); } catch (e) { SB.ui.toast(e.message || String(e), true); return; }
         if (r && typeof r.text === 'string') { text = r.text; continue; }

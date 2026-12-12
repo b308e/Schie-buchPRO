@@ -24,8 +24,23 @@
     });
   }
   const docs = (SB.docs = {
-    put: (key, blob) => tx('readwrite', (s) => s.put(blob, key)),
-    get: (key) => tx('readonly', (s) => s.get(key)),
+    putRaw: (key, blob) => tx('readwrite', (s) => s.put(blob, key)),
+    getRaw: (key) => tx('readonly', (s) => s.get(key)),
+    // Der Sachkundenachweis wird mit Tresor verschlüsselt abgelegt
+    async put(key, blob) {
+      const T = SB.tresor;
+      if (key === 'sachkunde' && T && T.aktiv()) { if (!T.offen()) throw new Error('tresor-zu'); blob = await T.dateiVerschl(blob); }
+      return docs.putRaw(key, blob);
+    },
+    async get(key) {
+      const b = await docs.getRaw(key), T = SB.tresor;
+      if (key === 'sachkunde' && b && T && (await T.istVerschl(b))) {
+        if (!T.offen()) throw new Error('tresor-zu');
+        const m = SB.state.profile.sachkunde;
+        return T.dateiEntschl(b, m && m.type);
+      }
+      return b;
+    },
     del: (key) => tx('readwrite', (s) => s.delete(key)),
     MAX_PDF,
   });

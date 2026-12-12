@@ -338,6 +338,23 @@ h3.mit-info{display:flex;align-items:center;gap:8px}
 .kal-liste{position:absolute;left:0;right:0;top:100%;z-index:30;max-height:240px;overflow:auto;background:var(--papier,#fff);border:1px solid var(--linie,#ccc);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.18);margin-top:2px}
 .kal-opt{display:block;width:100%;text-align:left;padding:11px 12px;min-height:44px;background:none;border:0;border-bottom:1px solid var(--linie,#ddd);font:inherit;color:var(--ink,#111)}
 .kal-opt:last-child{border-bottom:0}
+/* App-Sperre */
+.sperre{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 0 28px}
+.sperre-kopf{display:flex;align-items:center;gap:10px}.sperre-kopf h2{margin:0}
+.sperre-text{text-align:center;min-height:2.6em;max-width:320px}.sperre-text.fehl{color:var(--rot)}
+.muster{width:min(78vw,300px);height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.m-pkt{fill:var(--muted)}.m-pkt.an{fill:var(--ink)}
+.m-lin{stroke:var(--ink);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.muster.fehl .m-lin{stroke:var(--rot)}.muster.fehl .m-pkt.an{fill:var(--rot)}
+.sperre .link{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;padding:8px;cursor:pointer}
+.sperre-kopf svg,.upd-kopf svg,.hinweis svg{width:24px;height:24px;flex:none;vertical-align:-5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Update-Hinweis */
+.upd{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;max-width:560px;margin:0 auto;padding:12px 14px;background:var(--papier);color:var(--ink);border:2px solid var(--ink);border-radius:14px;box-shadow:0 6px 24px #0006}
+.upd-kopf{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.upd-det{margin:4px 0 8px}.upd-det summary{cursor:pointer;font-weight:600}
+.upd-liste{max-height:34vh;overflow:auto;margin-top:6px;font-size:14px}.upd-liste ul{margin:4px 0 10px;padding-left:20px}
+.upd .btnzeile{display:flex;gap:8px;flex-wrap:wrap}
+.upd-einst{margin:0 0 14px}
 details.wetter summary,details.wetter-hand summary{cursor:pointer;font-weight:700;font-size:17px;margin:18px 0 8px}
 details.wetter-hand summary{font-size:14.5px;font-weight:600;margin:6px 0}
 .wetter-kurz{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px}
@@ -360,3 +377,5 @@ details.notizen summary{cursor:pointer;font-weight:700;font-size:17px;margin:18p
 .spiel-msg button.sek{background:none;color:#f4f1e8;font-weight:400;opacity:.7}
 .spiel-hi{font-size:10px;color:var(--muted);text-align:center;margin:18px 0 4px;opacity:.7}
 .wart{font-size:.7em;vertical-align:super;line-height:0;margin-left:2px;font-weight:650;color:var(--muted)}
+
+.tresor-form{max-width:360px;margin:0 auto;display:flex;flex-direction:column;gap:10px}.tresor-form .sperre-kopf{display:flex;gap:12px;align-items:center}.staerke{height:8px;background:var(--rand,#ddd);border-radius:4px;overflow:hidden;margin:6px 0}.staerke i{display:block;height:100%;width:0;background:var(--rot);transition:width .2s}.staerke i[data-s="2"]{background:#d98a00}.staerke i[data-s="3"],.staerke i[data-s="4"]{background:var(--gruen)}

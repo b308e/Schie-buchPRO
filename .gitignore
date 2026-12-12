@@ -1,0 +1,14 @@
+# Betriebssystem
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Gebaute Artefakte / Exporte (nicht einchecken)
+*.zip
+schiessbuch-standalone.html
+
+# Editoren
+.vscode/
+.idea/
+*.swp
+*~

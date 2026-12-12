@@ -22,7 +22,7 @@
       return h('button', { class: 'eintrag', type: 'button', onclick: () => SB.openWaffe(w.id), style: w.archiviert ? { opacity: '.6' } : null },
         h('div', null,
           h('div', { class: 't1' }, (w.hersteller && w.name && w.name.toLowerCase().indexOf(w.hersteller.toLowerCase()) !== 0 ? w.hersteller + ' ' : '') + (w.name || t('(ohne Name)')), ' ', h('span', { class: 'b' }, w.art)),
-          h('div', { class: 't2' }, [w.kaliber, w.serial ? 'SN ' + w.serial : '', w.gewicht ? SB.fmtNum(w.gewicht) + ' g' : '', w.abzug ? t('Abzug') + ' ' + SB.fmtNum(w.abzug) + ' g' : ''].filter(Boolean).join(' · ')),
+          h('div', { class: 't2' }, [w.kaliber, w.serial ? 'SN ' + SB.sperre.maske(w.serial) : '', w.gewicht ? SB.fmtNum(w.gewicht) + ' g' : '', w.abzug ? t('Abzug') + ' ' + SB.fmtNum(w.abzug) + ' g' : ''].filter(Boolean).join(' · ')),
           h('div', { class: 'badges', style: { marginTop: '5px' } },
             (() => { const k = SB.wbk.ofWaffe(w); return h('span', { class: 'b' + (k && k.art ? ' ' + k.art : ''), title: k ? SB.wbk.label(k) : '' }, w.erlaubnis === 'frei' ? t('erlaubnisfrei') : k && k.art ? SB.wbk.artName(k.art) : t('WBK')); })(),
             w.ueberkontingent ? h('span', { class: 'b rot' }, t('Überkontingent')) : null,
@@ -142,8 +142,10 @@
         wbkBox.replaceChildren(h('div', { class: 'f' }, h('span', null, t('WBK')), h('div', { class: 'hinweis' }, t('Noch keine WBK angelegt.'), ' ', h('a', { href: '#/profil', onclick: () => ui.closeAll() }, t('Im Profil anlegen')))));
         return;
       }
-      const opts = [['', t('— keine Zuordnung —')]].concat(L.filter((k) => k.nr).map((k) => [k.nr, SB.wbk.label(k)]));
-      wbkBox.replaceChildren(ui.field(t('WBK'), ui.select(opts, w.wbkNr || '', (v) => set('wbkNr', v)), t('Karten mit Art, Nummer und Behörde verwaltest du im Profil.')));
+      if (SB.tresor.zu()) { wbkBox.replaceChildren(ui.field(t('WBK'), h('button', { class: 'btn sek', type: 'button', onclick: async () => { if ((await SB.sperre.fragen()) && (await SB.tresor.fragen())) drawWbk(); } }, SB.icon('schloss'), t('Tresor öffnen, um die WBK zu wählen')))); return; }
+      const opts = [['', t('— keine Zuordnung —')]].concat(L.filter((k) => k.nr).map((k) => [k.id, SB.wbk.label(k)]));
+      const cur = SB.wbk.ofWaffe(w);
+      wbkBox.replaceChildren(ui.field(t('WBK'), ui.select(opts, cur ? cur.id : '', (v) => { set('wbkId', v); set('wbkNr', ''); }), t('Karten mit Art, Nummer und Behörde verwaltest du im Profil.')));
     };
     drawWbk();
     // Favoriten-Disziplin: wird bei neuen Einträgen mit dieser Waffe vorausgewählt
@@ -171,7 +173,14 @@
       h('div', { class: 'f' }, h('span', null, t('Waffenart')), ui.seg([['KW', t('Kurzwaffe')], ['LW', t('Langwaffe')]], w.art, (v) => { set('art', v); drawLw(); drawAs(); drawBauart(); kalFeld.neu(); })),
       h('div', { class: 'zwei' },
         ui.field(t('Hersteller'), ui.text(w.hersteller, (v) => set('hersteller', v))),
-        ui.field(t('Seriennummer'), ui.text(w.serial, (v) => set('serial', v), { autocapitalize: 'characters' }))),
+        ui.field(t('Seriennummer'), (() => {
+          const box = h('div');
+          const draw = () => box.replaceChildren(SB.sperre.verdeckt() || SB.tresor.zu()
+            ? h('button', { class: 'btn sek', type: 'button', onclick: async () => { if ((await SB.sperre.fragen()) && (await SB.tresor.fragen())) draw(); } }, SB.icon('schloss'), t('Seriennummer anzeigen'))
+            : ui.text(w.serial, (v) => set('serial', v), { autocapitalize: 'characters' }));
+          draw();
+          return box;
+        })())),
       h('div', { class: 'f' }, h('span', null, t('Kaliber')), kalFeld),
       bauartBox,
       asBox,

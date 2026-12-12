@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const SB = (window.SB = window.SB || {});
-  SB.VERSION = '0.30';
+  SB.VERSION = '0.32';
   SB.lang = 'de';
   SB.EN = SB.EN || {};
 
@@ -131,6 +131,7 @@
     return s;
   };
   SB.ICONS = {
+    schloss: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     wolke: '<path d="M7 18a4 4 0 0 1-.7-7.94A5.5 5.5 0 0 1 17.2 9.6 4.2 4.2 0 0 1 17 18z"/>',
     buch: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M8 4v13a3 3 0 0 0 3 3"/><path d="M11 8h5M11 12h5"/>',
     waffe: '<path d="M3 11h13l2-2h3v4h-4l-1 3h-3l-.5-2H8l-1 4H4l1-5"/><path d="M3 11v2"/>',

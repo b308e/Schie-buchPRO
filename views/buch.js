@@ -762,7 +762,7 @@
       const st = h('span', { class: 'muted' }, t('Prüfsumme wird geprüft …'));
       lockBanner.replaceChildren(h('div', { class: 'gesperrt' }, SB.icon('schloss'),
         h('div', null, h('b', null, t('Abgeschlossen und gesperrt')), h('div', { style: { fontSize: '13.5px' } }, t('am {d}', { d: SB.fmtDate((e.lockedAt || '').slice(0, 10)) + ' ' + (e.lockedAt || '').slice(11, 16) + ' UTC' })), st)));
-      SB.entries.verify(e).then((ok) => { st.textContent = ok ? t('Prüfsumme gültig ✓') : t('Prüfsumme stimmt nicht – der Eintrag wurde nach dem Sperren verändert!'); st.style.color = ok ? 'var(--gruen)' : 'var(--rot)'; st.style.fontWeight = '600'; });
+      SB.entries.verifyStatus(e).then((s) => { const ok = s === 'ok'; st.textContent = ok ? t('Prüfsumme gültig ✓') : s === 'zu' ? t('Prüfung nur bei geöffnetem Tresor.') : s === 'fehlt' ? t('Seriennummer fehlt, bitte bei der Waffe nachtragen.') : t('Prüfsumme stimmt nicht – der Eintrag wurde nach dem Sperren verändert!'); st.style.color = ok ? 'var(--gruen)' : (s === 'zu' || s === 'fehlt') ? 'var(--muted)' : 'var(--rot)'; st.style.fontWeight = '600'; });
     }
 
     // ---------- Formular ----------

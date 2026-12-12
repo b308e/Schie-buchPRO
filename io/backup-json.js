@@ -7,22 +7,28 @@
     toJSON(opt) {
       opt = opt || {};
       const data = SB.clone(SB.state);
+      // Tresor: Klartext der geschützten Felder nie in die Sicherung; der verschlüsselte Behälter bleibt enthalten
+      if (SB.tresor) SB.tresor.bereinigtKopie(data);
       // Zugangsdaten gehören nie in eine Sicherung
       data.settings.sync.token = '';
       if (data.settings.clubshot) data.settings.clubshot.token = '';
+      // Muster und Gerätezugang der App-Sperre gehören zu diesem Gerät
+      data.settings.sperre = SB.defaults().settings.sperre;
+      if (data.meta) { delete data.meta.updPruefung; delete data.meta.gesehen; }
       if (data.meta) delete data.meta.synced;
       if (!opt.fotos) data.eintraege.forEach((e) => { e.fotos = []; });
       // Wetter und Standort nur, wenn der Nutzer das so eingestellt hat
       if (SB.wetter && !SB.wetter.fuerBackup()) data.eintraege.forEach((e) => { delete e.wetter; });
       // Sachkundenachweis (Datei im Gerätespeicher) nur auf Wunsch des Nutzers mitsichern
       delete data._docs;
-      if (SB.state.settings.backupSachkunde && SB.backup._sk && data.profile && data.profile.sachkunde) data._docs = { sachkunde: SB.backup._sk };
+      if (SB.state.settings.backupSachkunde && SB.backup._sk && data.profile && data.profile.sachkunde && !(SB.tresor && SB.tresor.aktiv() && !opt.verschluesselt)) data._docs = { sachkunde: SB.backup._sk };
       return JSON.stringify({ format: 'schiessbuch-backup', version: 1, app: 'Schießbuch PWA ' + SB.VERSION, exportedAt: SB.nowIso(), data }, null, 1);
     },
     // Lädt den Sachkundenachweis als Data-URL vor (toJSON arbeitet synchron)
     async vorbereiten() {
       SB.backup._sk = null;
       if (!SB.state.settings.backupSachkunde || !SB.state.profile.sachkunde || !SB.docs) return;
+      if (SB.tresor && SB.tresor.zu()) return;
       try {
         const b = await SB.docs.get('sachkunde');
         if (b) SB.backup._sk = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
@@ -62,6 +68,7 @@
         const fresh = SB.merge(SB.defaults(), d);
         fresh.settings = keep;
         if (!(docs && docs.sachkunde)) fresh.profile.sachkunde = skDa ? S.profile.sachkunde : null;
+        if (SB.tresor) SB.tresor.neuLaden();
         SB.state = fresh;
         SB.wbk.abgleich();
         r.added = fresh.eintraege.length;

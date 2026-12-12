@@ -74,7 +74,7 @@
     w.visierLaenge = num(g('visierLaenge'));
     w.laengeEinheit = /^(zoll|inch|in|")$/i.test(String(g('laengeEinheit')).trim()) ? 'zoll' : 'mm';
     w.favDisz = favAus(g('favDisz'));
-    w.wbkNr = String(g('wbkNr')).trim();
+    w.wbkNr = SB.tresor && SB.tresor.zu() ? '' : String(g('wbkNr')).trim();
     w.ueberkontingent = yes(g('ueberkontingent'));
     w.startZaehler = Math.max(0, parseInt(g('startZaehler'), 10) || 0);
     w.notiz = String(g('notiz')).trim();
@@ -91,7 +91,7 @@
       SB.waffen.list(true).forEach((w) => rows.push([w.name, w.hersteller, w.kaliber, w.serial, w.art, w.erlaubnis === 'frei' ? 'frei' : 'wbk', SB.waffen.sights(w).join(','), w.montiert || '', w.haltepunkt, w.gewicht, w.abzug, w.lauf, w.wbkNr, w.ueberkontingent ? 'ja' : 'nein', w.startZaehler || 0, (w.notiz || '').replace(/\r?\n/g, ' '), w.kompensator || '', w.griff || '', w.vergrMin, w.vergrMax, w.magnifier, zubText(w), w.bauart || '', w.magazin, w.visierLaenge, w.laengeEinheit === 'zoll' ? 'zoll' : 'mm', favText(w)].map(q).join(';')));
       return '﻿' + rows.join('\r\n') + '\r\n';
     },
-    toJSON() { return JSON.stringify({ format: 'schiessbuch-waffen', version: 1, erzeugt: SB.nowIso(), waffen: SB.waffen.list(true) }, null, 1); },
+    toJSON() { return JSON.stringify({ format: 'schiessbuch-waffen', version: 1, erzeugt: SB.nowIso(), waffen: SB.waffen.list(true).map((w) => { const k = SB.wbk.ofWaffe(w); return Object.assign({}, w, { wbkNr: k ? k.nr : '' }); }) }, null, 1); },
     parse(text) {
       const tx = String(text).replace(/^﻿/, '');
       let objs = [];
@@ -165,8 +165,8 @@
     sh.body.append(
       h('h3', { style: { marginTop: 0 } }, t('Exportieren')),
       h('div', { class: 'btnzeile' },
-        h('button', { class: 'btn sek', type: 'button', onclick: () => SB.download('waffenschrank_' + SB.today() + '.csv', SB.waffenIO.toCSV(), 'text/csv;charset=utf-8') }, t('Tabelle (CSV)')),
-        h('button', { class: 'btn sek', type: 'button', onclick: () => SB.download('waffenschrank_' + SB.today() + '.json', SB.waffenIO.toJSON(), 'application/json') }, t('JSON'))),
+        h('button', { class: 'btn sek', type: 'button', onclick: async () => { if (SB.tresor.zu() && !(await SB.tresor.fragen())) return; SB.download('waffenschrank_' + SB.today() + '.csv', SB.waffenIO.toCSV(), 'text/csv;charset=utf-8'); } }, t('Tabelle (CSV)')),
+        h('button', { class: 'btn sek', type: 'button', onclick: async () => { if (SB.tresor.zu() && !(await SB.tresor.fragen())) return; SB.download('waffenschrank_' + SB.today() + '.json', SB.waffenIO.toJSON(), 'application/json'); } }, t('JSON'))),
       h('h3', null, t('Importieren')),
       h('p', { class: 'muted', style: { fontSize: '14px', marginTop: 0 } }, t('CSV (Semikolon oder Komma, erste Zeile = Spaltenüberschriften wie beim Export) oder JSON. Gleiche Seriennummer = dieselbe Waffe, es entstehen keine Doppelten.')),
       h('div', { class: 'btnzeile' }, h('label', { class: 'btn', style: { cursor: 'pointer' } }, SB.icon('install'), t('Datei wählen (CSV oder JSON)'),

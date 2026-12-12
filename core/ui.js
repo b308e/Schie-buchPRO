@@ -127,6 +127,9 @@
     recht: { title: 'Rechtsgrundlagen', back: true },
     komfort: { title: 'Komfortfunktionen', back: true },
     wetter: { title: 'Wetter und Standort', back: true },
+    sperre: { title: 'App-Sperre', back: true },
+    tresor: { title: 'Tresor', back: true },
+    tresor: { title: 'Tresor', back: true },
     teilen: { title: 'Datei empfangen', back: true },
   };
   // Komfortfunktionen (Nachweise, Quartals-Erinnerung, Adresse/WBK/Sachkunde im Profil): nur bei ausdrücklicher Wahl
@@ -165,7 +168,9 @@
     document.title = r === 'buch' ? t('Schießbuch') : t(cfg.title) + ' – ' + t('Schießbuch');
     ui.main = main;
     const view = SB.views[r];
-    if (view) view(main);
+    if (SB.sperre && SB.sperre.gesperrt(r)) SB.sperre.zeige(main);
+    else if (SB.tresor && SB.tresor.verlangt(r)) SB.tresor.zeige(main);
+    else if (view) view(main);
     // Plus-Knopf: im Schießbuch und Waffenschrank immer; auf Wunsch (Menü) in jedem Reiter als „Neuer Eintrag“
     if (r === 'buch' || r === 'waffen') {
       app.appendChild(h('button', { class: 'fab', type: 'button', 'aria-label': r === 'buch' ? t('Neuer Eintrag') : t('Neue Waffe'), onclick: () => (r === 'buch' ? SB.openEntry(null) : SB.openWaffe(null)) }, SB.icon('plus')));
@@ -210,6 +215,9 @@
     const item = (icon, label, fn) => h('button', { type: 'button', onclick: () => { sh.close(true); fn(); } }, SB.icon(icon), label);
     const body = h('div', { class: 'menu-liste' },
       item('profil', t('Profil & Verein'), () => ui.go('profil')),
+      item('schloss', t('App-Sperre'), () => ui.go('sperre')),
+      item('schloss', t('Tresor'), () => ui.go('tresor')),
+      item('schloss', t('Tresor'), () => ui.go('tresor')),
       item('ziel', t('Verbände & Kataloge'), () => ui.go('teile')),
       item('backup', t('Backup & Austausch'), () => ui.go('backup')),
       item('sync', t('Vereinssoftware (Sync)'), () => ui.go('sync')),

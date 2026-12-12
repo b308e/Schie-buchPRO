@@ -63,7 +63,7 @@
     // Sichern + sofortige Gegenprobe: die erzeugte Datei muss sich mit dem Passwort wieder öffnen lassen
     async create(pw, opt) {
       await SB.backup.vorbereiten();
-      const plain = SB.backup.toJSON(opt);
+      const plain = SB.backup.toJSON(Object.assign({}, opt, { verschluesselt: true }));
       const file = await C.encrypt(plain, pw);
       const back = await C.decrypt(file, pw);
       if (back !== plain) throw new Error('probe');
