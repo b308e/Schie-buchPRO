@@ -14,6 +14,8 @@
         lang: 'de',
         theme: 'auto',
         defaultOrt: '',
+        staetten: [],
+        heimHinweisAus: false,
         erfassung: 'serien',
         serienLaenge: {},
         backupSachkunde: false,
@@ -29,14 +31,14 @@
         updPruefen: true,
         cloud: { provider: 'google', google: { clientId: '' }, onedrive: { clientId: '', tenant: 'common' }, keep: 0, last: null },
         clubshot: { url: '', user: '', alle: false, wMap: {}, token: '', proUrl: 'https://svb-dev.myclubshot.de/api/v1/shooting/sync/schiessbuch-pro' },
-        sync: { url: '', method: 'POST', authHeader: 'Authorization', token: '', auto: false, fotos: false, signaturen: true, deviceId: SB.uid() },
+        sync: { fotos: false, signaturen: true, deviceId: SB.uid() },
       },
       profile: {
         name: '', vorname: '', strasse: '', plz: '', ort: '', wbkNr: '', wbks: [], sachkunde: null,
         mitgliedschaften: [{ verband: 'WSV', nr: '' }, { verband: 'BDS', nr: '' }],
         verein: {
-          name: 'Schützenverein Breitenstein', strasse: 'Weiherhalde 3', plz: '71093', ort: 'Breitenstein',
-          verbaende: [{ verband: 'WSV', nr: '5103' }, { verband: 'BDS', nr: '7320-' }],
+          name: '', strasse: '', plz: '', ort: '',
+          verbaende: [{ verband: 'WSV', nr: '' }, { verband: 'BDS', nr: '' }],
         },
       },
       waffen: [],
@@ -878,7 +880,7 @@
       if (lastW) { const lw = SB.waffen.get(lastW.waffeId); wid = lw && !lw.archiviert ? lw.id : ''; }
       else if (ws.length === 1) wid = ws[0].id;
       const o = {
-        id: SB.uid(), datum: SB.today(), ort: (last && last.ort) || SB.state.settings.defaultOrt || SB.state.profile.verein.name || '',
+        id: SB.uid(), datum: SB.today(), ort: (last && last.ort) || SB.state.settings.defaultOrt || SB.state.profile.verein.name || '', ortKz: (last && last.ort && last.ortKz) || '',
         waffeId: wid,
         disziplinId: '', anlass: 'training', programm: 'frei', ablauf: 'eigen', wertung: 'ganz', munition: '', phasen: [{ name: 'Serien', serien: [] }], schussOhne: 0, notiz: '',
         fotos: [], aufsicht: '', signatur: '', locked: false, lockedAt: null, hash: null, audit: [], createdAt: SB.nowIso(), updatedAt: SB.nowIso(),

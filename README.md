@@ -2,7 +2,14 @@
 
 Offline-fähiges digitales Schießbuch für Sportschützen. Reines HTML/CSS/JavaScript ohne Server und ohne Fremdbibliotheken; alle Daten liegen im Browser-Speicher (`localStorage`, Schlüssel `schiessbuch.v1`). Oberfläche Deutsch, im Menü auf Englisch umschaltbar.
 
-**Aktueller Stand: Version 0.32** (Build `5ebacd6274`, 12.12.2026) · Live über GitHub Pages: <https://b308e.github.io/Schie-buchPRO/>
+**Aktueller Stand: Version 0.32.3** (Build `3ed2367b89`, 13.12.2026) · Live über GitHub Pages: <https://b308e.github.io/Schie-buchPRO/>
+
+Neu in 0.32.1–0.32.3:
+
+- **Schießstätten mit Kürzel:** Eigener Menüeintrag (nur bei eingeschalteten Komfortfunktionen). Schießstätten mit ausgeschriebenem Namen und Kürzel anlegen, Favoriten mit dem Stern markieren; im Eintrag genügt das Kürzel, Name, Ausdruck und Liste verwenden den Namen zum Zeitpunkt des Eintrags.
+- **Nur noch Clubshot:** Die Vereinssoftware-Anbindung (Sync) ist entfallen; übertragen wird nur noch mit Clubshot.
+- **Keine vorbelegten Vereinsdaten:** Vereinsname, Adresse und Vereinsnummern sind nicht mehr vorbelegt; die Felder zeigen graue Beispiele, die Angaben trägst du selbst im Profil ein.
+- **Backup-Hinweis:** Auf der Startseite wieder offen und zuklappbar; das Wort „Backup“ steht in Rot. Waffe und Disziplin stehen im Eintrag wieder nebeneinander.
 
 Neu in 0.31/0.32:
 
@@ -22,7 +29,7 @@ Den vollständigen Verlauf aller Versionen zeigt die App unter „Versionsverlau
 | `version.json` | Aktuelle Version + Verlauf in beiden Sprachen — Grundlage der Update-Prüfung |
 | `manifest.webmanifest`, `sw.js`, `icons/` | PWA-Hülle: Installation und Offline-Betrieb |
 | `schiessbuch-standalone.html` | nur mit `node tools/build.mjs --single`: **Testversion** in einer Datei (vier Beispieldisziplinen, 30 Beispieleinträge, eigener Speicher; siehe unten) |
-| `docs/sync-format.md` | Schnittstellenbeschreibung für Vereinssoftware |
+| `docs/sync-format.md` | Schnittstellenbeschreibung für das Übertragungsformat (Umschlag für Clubshot) |
 
 ## In Betrieb nehmen
 
@@ -40,7 +47,7 @@ Beim ersten Aufruf lädt der Service Worker die komplette App und die gewählten
 
 ## Bedienung in Kürze
 
-1. **Profil & Verein** (Menü oben rechts): Name, Anschrift, Mitgliedsnummern je Verband. Heimatverein ist mit *Schützenverein Breitenstein, Weiherhalde 3, 71093 Breitenstein, WSV 5103, BDS 7320-* vorbelegt.
+1. **Profil & Verein** (Menü oben rechts): Name, Anschrift, Mitgliedsnummern je Verband. Vereinsname, Adresse und Vereinsnummern sind nicht vorbelegt (die Felder zeigen graue Beispiele); die Angaben trägst du selbst ein. Schießstätten mit Namen und Kürzel legst du – bei eingeschalteten Komfortfunktionen – im eigenen Menüeintrag an; Favoriten stehen in der Auswahl oben.
 2. **Waffen**: Name/Modell, Hersteller, Kaliber, Seriennummer, Kurz-/Langwaffe, WBK-relevant oder erlaubnisfrei, Visierungen (offen/Diopter plus höchstens eine Optik: ZF oder Rotpunkt; optional „aktuell montiert“), Kompensator, Griff, Haltepunkt (Fleck / Spiegel aufgesetzt), optionale technische Daten (Gewicht, Abzug, Lauflänge), WBK-Nummer, Überkontingentwaffe, **Favoriten-Disziplin** (wird bei neuen Einträgen mit dieser Waffe automatisch eingetragen), Notizen. Der Schusszähler summiert alle verknüpften Einträge (plus optionalem Startstand). **Import/Export** (CSV oder JSON): gleiche Seriennummer = dieselbe Waffe, Vorschau vor der Übernahme.
 3. **Disziplinen**: 394 vorinstallierte Kennziffern in vier Katalogteilen (DSB 114 inkl. Armbrust/Bogen, BDS-SP = BDS-Standardprogramm 242, BDS-SC = Steel Challenge 12, BDS-W = Western 26) mit WBK-Einstufung, Programmumfang und – wo die Listen sie nennen – Mindestabzug, Höchstgewicht, Min.-Impuls, Visierung und Lauflänge. Voreingestellt sind DSB und BDS-SP; Steel Challenge und Western schaltest du unter Menü › Verbände & Kataloge dazu. Im Eintrag erscheinen diese Werte als Kurzinfo „laut Liste, ohne Gewähr“; passt die gewählte Waffe nicht, gibt es nur einen **Hinweis** (nie einen Ausschluss). Fehlt ein Wert bei Disziplin oder Waffe, bleibt das Feld leer und es gibt keinen Hinweis. Armbrust/Bogen sind reine Trainingsdisziplinen: ohne Waffe erfassbar, ohne Waffenprüfung, nicht in Besitz-/Wettkampfnachweis. Suche nach Nummer („253“ → DSB 2.53) oder Name, Favoriten (★), Filter nach Verband/Kurz-/Langwaffe/Gruppe. Jede Disziplin lässt sich bearbeiten, duplizieren, zurücksetzen oder als eigene neu anlegen. In der Disziplinauswahl beim Eintrag ist die Waffenart der gewählten Waffe vorgefiltert.
 4. **Schießbuch** (Plus-Taste): Datum, Schießstätte, Waffe, Disziplin, Anlass, Munition (freiwillig), Programm (Voll / Halb / Frei-Training). Bei einem neuen Eintrag sind die **zuletzt benutzte Waffe** und deren Favoriten-Disziplin (sonst die zuletzt mit ihr geschossene Disziplin) bereits gesetzt. **Erfassung:** entweder „Serien“ („Serien vorbereiten“ legt die 10er-Serien je Phase an; Ringe werden je Phase und gesamt summiert, die Ermüdungskurve zeigt Ø Ringe je Schuss je Serie) oder „Nur Gesamtergebnis“ (je Phase Schusszahl und Ringe insgesamt). **Ringwertung:** Ganzringe (je Serie höchstens Schüsse × 10, nur ganze Zahlen) oder Zehntelringe (höchstens Schüsse × 10,9, eine Nachkommastelle); die Voreinstellung lässt sich je Disziplin hinterlegen. Neue Phasen bekommen den nächsten freien Namen. Trefferbilder per Kamera oder Datei werden automatisch auf max. 800 × 800 px / JPEG 70 % verkleinert.
@@ -53,7 +60,7 @@ Beim ersten Aufruf lädt der Service Worker die komplette App und die gewählten
    Die amtlichen Formulare B und C werden immer auf Deutsch erzeugt.
    **Eigene Disziplinlisten** (Disziplinen → „Listen“ oder Menü › Verbände & Kataloge › Eigene Listen): JSON im Format `schiessbuch-katalog` (siehe unten) oder die Kennziffernlisten als Textdatei (BDS Lang-/Kurzwaffen, DSB). Vorschau „n neu, n aktualisiert“, Zusammenführen statt Ersetzen; eigene Änderungen und Favoriten bleiben. Neue Verbände entstehen allein durch den Import; Export je Verband und „Import entfernen“ sind möglich.
 8. **Backup & Austausch** (Menü): **verschlüsseltes Backup** (Passwort, AES-256-GCM, Schlüsselableitung PBKDF2-SHA256 mit 600.000 Runden, komprimiert; Datei `*.sbenc.json`) mit automatischer Gegenprobe und Teilen-Menü (Google Drive, OneDrive, iCloud, Mail) oder Download; beim Import wird das Passwort abgefragt. Das Passwort wird nirgends gespeichert und lässt sich nicht wiederherstellen. **Cloud-Backup:** direkt in Google Drive (Ordner „Schießbuch-Backup“, Zugriff nur auf eigene Dateien) oder OneDrive (App-Ordner); hochgeladen wird immer die verschlüsselte Datei, danach lädt die App sie zur Gegenprobe zurück. Auswahl und Wiederherstellung aus der Cloud-Liste, optional „nur die letzten 5/10 behalten“. Außerdem JSON-Vollbackup (inkl. Unterschriften, Prüfsummen, optional Trefferbildern), CSV-Tabelle (Semikolon, UTF-8, Excel-tauglich), Import mit „Zusammenführen“ oder „Ersetzen“.
-9. **Vereinssoftware (Sync)** (Menü): REST-/Webhook-Adresse, Methode, Header, Token; automatischer Versand nach dem Sperren; Nachholen bei Verbindungsverlust; Datei-Export. Format: `docs/sync-format.md`.
+9. **Clubshot** (Menü): Übertragung abgeschlossener Einträge in dein Clubshot-Konto, mit Token („Schießbuch PRO Sync“) oder mit Benutzername und Passwort. Die frühere Vereinssoftware-Anbindung (Sync) ist entfallen. Format: `docs/sync-format.md`.
 
 ## Neu in Version 1.6.0 (Verbände & Kataloge, Steel Challenge)
 

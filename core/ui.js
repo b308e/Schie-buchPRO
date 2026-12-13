@@ -99,6 +99,14 @@
     draw(value);
     return wrap;
   };
+  // Einklappbarer Abschnitt wie „Wetter und Standort“. Standard: offen; der Zustand wird gemerkt.
+  ui.klapp = function (id, titel, kinder, cls) {
+    const K = () => (SB.state.settings.klappen = SB.state.settings.klappen || {});
+    const d = h('details', { class: 'klapp' + (cls ? ' ' + cls : ''), open: K()[id] !== false },
+      h('summary', null, titel), ...kinder.filter(Boolean));
+    d.addEventListener('toggle', () => { if (d.open) delete K()[id]; else K()[id] = false; SB.persist(); });
+    return d;
+  };
   ui.text = function (value, oninput, o) {
     o = o || {};
     return h('input', Object.assign({ type: 'text', value: value || '', oninput: (e) => oninput(e.target.value), autocomplete: 'off' }, o));
@@ -120,15 +128,14 @@
     profil: { title: 'Profil & Verein', back: true },
     teile: { title: 'Verbände & Kataloge', back: true },
     backup: { title: 'Backup & Austausch', back: true },
-    sync: { title: 'Vereinssoftware', back: true },
     clubshot: { title: 'Clubshot', back: true },
     info: { title: 'Info', back: true },
     versionen: { title: 'Versionsverlauf', back: true },
     recht: { title: 'Rechtsgrundlagen', back: true },
     komfort: { title: 'Komfortfunktionen', back: true },
+    staetten: { title: 'Schießstätten', back: true },
     wetter: { title: 'Wetter und Standort', back: true },
     sperre: { title: 'App-Sperre', back: true },
-    tresor: { title: 'Tresor', back: true },
     tresor: { title: 'Tresor', back: true },
     teilen: { title: 'Datei empfangen', back: true },
   };
@@ -217,11 +224,10 @@
       item('profil', t('Profil & Verein'), () => ui.go('profil')),
       item('schloss', t('App-Sperre'), () => ui.go('sperre')),
       item('schloss', t('Tresor'), () => ui.go('tresor')),
-      item('schloss', t('Tresor'), () => ui.go('tresor')),
       item('ziel', t('Verbände & Kataloge'), () => ui.go('teile')),
       item('backup', t('Backup & Austausch'), () => ui.go('backup')),
-      item('sync', t('Vereinssoftware (Sync)'), () => ui.go('sync')),
       item('sync', t('Clubshot'), () => ui.go('clubshot')),
+      SB.komfort() ? item('ziel', t('Schießstätten'), () => ui.go('staetten')) : null,
       item('stern', t('Komfortfunktionen'), () => ui.go('komfort')),
       item('wolke', t('Wetter und Standort'), () => ui.go('wetter')),
       item('info', t('Info & Hilfe'), () => ui.go('info')),
@@ -238,7 +244,9 @@
           ui.seg([[false, t('Aus')], [true, t('Ein')]], !!SB.state.settings.plusUeberall, (v) => { SB.state.settings.plusUeberall = v; SB.persist(); ui.refresh(); })),
         h('div', { class: 'f' }, h('span', null, t('Reiter Alle / Kurzwaffe / Langwaffe im Schießbuch')),
           ui.seg([[false, t('Aus')], [true, t('Ein')]], SB.state.settings.buchReiter !== false, (v) => { SB.state.settings.buchReiter = v; SB.persist(); ui.refresh(); }))),
-      h('div', { class: 'menu-version', 'data-version': SB.VERSION }, t('Schießbuch · Version {v}', { v: SB.VERSION }))
+      h('div', { class: 'menu-version', 'data-version': SB.VERSION }, t('Schießbuch · Version {v}', { v: SB.VERSION }),
+        h('div', { class: 'menu-autor' }, '© 2026 Boris Erceg', h('br'), 'Schützenverein Breitenstein 1960 e.V.', h('br'),
+          h('a', { href: 'https://www.apache.org/licenses/LICENSE-2.0', target: '_blank', rel: 'noopener noreferrer' }, t('Apache License 2.0'))))
     );
     sh.body.append(body);
   };

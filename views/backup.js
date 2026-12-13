@@ -31,7 +31,7 @@
       h('div', { class: 'btnzeile voll' }, ...SB.io.exporters().map((x) =>
         h('button', { class: 'btn' + (x.sek ? ' sek' : ''), type: 'button', onclick: async () => { if (x.id === 'csv' && SB.tresor && SB.tresor.zu() && !(await SB.tresor.fragen())) return; x.run({ fotos: withFotos }); } }, x.icon ? SB.icon(x.icon) : null, x.label()))),
       h('div', { class: 'hilfe muted', style: { fontSize: '13px' } }, t('CSV öffnet sich in Excel/Numbers (Trennzeichen Semikolon, UTF-8). Das JSON-Backup enthält alles inkl. Unterschriften und Prüfsummen.')),
-      h('div', { class: 'hinweis' }, t('Das JSON-Backup enthält persönliche Daten wie WBK-Nummern und Adresse im Klartext. Zum Weitergeben oder Ablegen außerhalb dieses Geräts die verschlüsselte Sicherung nehmen. Zugangsdaten (Sync- und Clubshot-Token) werden nie mitgesichert; nach dem Einspielen auf einem neuen Gerät trägst du sie neu ein.')),
+      h('div', { class: 'hinweis' }, t('Das JSON-Backup enthält persönliche Daten wie WBK-Nummern und Adresse im Klartext. Zum Weitergeben oder Ablegen außerhalb dieses Geräts die verschlüsselte Sicherung nehmen. Zugangsdaten (Clubshot-Token) werden nie mitgesichert; nach dem Einspielen auf einem neuen Gerät trägst du sie neu ein.')),
 
       // eigene Abschnitte der Formate (verschlüsselt, Cloud, …)
       ...SB.io.sections().flatMap((x) => [

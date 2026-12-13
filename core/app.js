@@ -59,6 +59,5 @@
   }
 
   // offene Einträge nachsenden
-  if (SB.sync && SB.state.settings.sync.auto && SB.sync.configured()) setTimeout(() => SB.sync.flush(), 3000);
 
 })();

@@ -35,6 +35,8 @@
       eintraege.length ? h('details', { class: 'upd-det' }, h('summary', null, t('Was ist neu?')), liste(eintraege)) : null,
       h('div', { class: 'btnzeile' }, ...knoepfe));
     document.body.appendChild(banner);
+    const mein = banner;
+    setTimeout(() => { if (banner === mein && !mein.querySelector('details[open]')) weg(); }, 15000);
   }
 
   const U = (SB.update = {

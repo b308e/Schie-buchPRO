@@ -379,3 +379,10 @@ details.notizen summary{cursor:pointer;font-weight:700;font-size:17px;margin:18p
 .wart{font-size:.7em;vertical-align:super;line-height:0;margin-left:2px;font-weight:650;color:var(--muted)}
 
 .tresor-form{max-width:360px;margin:0 auto;display:flex;flex-direction:column;gap:10px}.tresor-form .sperre-kopf{display:flex;gap:12px;align-items:center}.staerke{height:8px;background:var(--rand,#ddd);border-radius:4px;overflow:hidden;margin:6px 0}.staerke i{display:block;height:100%;width:0;background:var(--rot);transition:width .2s}.staerke i[data-s="2"]{background:#d98a00}.staerke i[data-s="3"],.staerke i[data-s="4"]{background:var(--gruen)}
+
+.menu-autor{margin-top:10px;font-size:12px;line-height:1.5;color:var(--muted);text-align:center}.menu-autor a{color:inherit}
+details.klapp>summary{cursor:pointer;font-weight:700;font-size:17px;margin:18px 0 8px}details.klapp.warnbox>summary{font-size:15px}
+.clubwerbung a{font-weight:600}
+details.start-hinweis>summary{cursor:pointer}details.start-hinweis p{margin:8px 0}
+.stt-zeile{display:grid;grid-template-columns:42px 1fr 2fr auto;gap:8px;margin-bottom:8px;align-items:center}
+.rot-wort{color:var(--rot)}

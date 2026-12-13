@@ -43,10 +43,9 @@
   function kopfHinweise() {
     const out = [];
     if (!SB.state.meta.backupHinweis) {
-      out.push(h('div', { class: 'hinweis warn start-hinweis' },
-        h('b', null, t('Wichtig: Deine Daten liegen nur in diesem Browser.')), ' ',
-        t('Cache leeren, die App deinstallieren oder das Gerät wechseln löscht sie. Sichere deshalb regelmäßig ein Backup (Menü › Backup & Austausch).'), ' ',
-        h('button', { class: 'btn klein', type: 'button', onclick: () => { SB.state.meta.backupHinweis = SB.nowIso(); SB.persist(); ui.refresh(); } }, t('Verstanden'))));
+      out.push(ui.klapp('backuphinweis', h('span', null, h('b', null, t('Wichtig:') + ' '), t('Deine Daten liegen nur in diesem Browser.') + ' ', h('b', { class: 'rot-wort' }, t('Backup'))), [
+        h('p', null, t('Cache leeren, die App deinstallieren oder das Gerät wechseln löscht sie. Sichere deshalb regelmäßig ein Backup (Menü › Backup & Austausch).')),
+        h('button', { class: 'btn klein', type: 'button', onclick: () => { SB.state.meta.backupHinweis = SB.nowIso(); SB.persist(); ui.refresh(); } }, t('Verstanden'))], 'hinweis warn start-hinweis'));
     }
     const ql = SB.komfort() ? SB.quartalLuecken() : { arten: [] };
     ql.arten.forEach((art) => out.push(h('div', { class: 'hinweis quartal-erinnerung' },
@@ -241,6 +240,11 @@
       const d = SB.disc.get(v);
       if (d) { discManuell = true; setDisc(d); }
     } });
+    // Im geschlossenen Feld steht nur die Nummer, in der geöffneten Liste Nummer und Name
+    const vollTexte = () => [...discSel.options].forEach((o) => { if (o.dataset.voll) o.textContent = o.dataset.voll; });
+    const kurzTexte = () => { const o = discSel.selectedOptions[0]; const d = o && o.dataset.voll ? SB.disc.get(o.value) : null; if (d && d.nr) o.textContent = d.nr; };
+    ['focus', 'mousedown', 'touchstart'].forEach((ev) => discSel.addEventListener(ev, vollTexte));
+    ['change', 'blur'].forEach((ev) => discSel.addEventListener(ev, kurzTexte));
     const discSuche = h('button', { class: 'btn sek disc-suche', type: 'button', 'aria-label': t('Disziplin suchen'), title: t('Disziplin suchen'), disabled: ro(), onclick: openSuche }, SB.icon('suche'));
     const discSub = h('div', { class: 'hilfe disc-sub' });
     const kalBox = h('div');
@@ -312,7 +316,7 @@
       if (w) push(w.favDisz);
       (SB.state.disz.fav || []).forEach(push);
       (SB.state.disz.recent || []).forEach(push);
-      const opt = (x) => h('option', { value: x.id }, optLabel(x));
+      const opt = (x) => h('option', { value: x.id, 'data-voll': optLabel(x) }, optLabel(x));
       const nodes = [h('option', { value: '' }, t('— keine Disziplin —'))];
       if (d && !ids.has(d.id)) nodes.push(h('optgroup', { label: t('Aktuell gewählt') }, opt(d)));
       if (oben.length) nodes.push(h('optgroup', { label: t('Favoriten und zuletzt verwendet') }, oben.map((id) => opt(passend.find((x) => x.id === id)))));
@@ -326,7 +330,8 @@
       nodes.push(h('option', { value: '__suche' }, t('Weitere Disziplinen suchen oder Listen laden …')));
       discSel.replaceChildren(...nodes);
       discSel.value = d ? d.id : '';
-      discSub.textContent = d ? (d.waffe || '') : (w ? t('Angezeigt werden Disziplinen, die zu Waffenart und Kaliber passen.') : '');
+      kurzTexte();
+      discSub.textContent = d ? [d.titel || d.name, d.waffe].filter(Boolean).join(' · ') : (t('Wähle eine Disziplin für Serien und Wertung.') + (w ? ' ' + t('Angezeigt werden Disziplinen, die zu Waffenart und Kaliber passen.') : ''));
       discSub.hidden = !discSub.textContent;
     }
     function programmInfo() {
@@ -359,7 +364,8 @@
           nodes.push(h('div', { class: 'hinweis ' + (ok ? 'ok' : (c.shots ? 'warn' : '')) }, (e.programm === 'voll' ? t('Vollprogramm') : t('Halbprogramm')) + teil + ': ' + c.shots + ' / ' + need + ' ' + t('Schuss') + (ok ? ' ✓' : '')));
         }
       } else if (SB.isWettkampf(e.anlass)) nodes.push(h('div', { class: 'hinweis' }, t('Für Wettkampfnachweise muss mindestens ein Halbprogramm geschossen sein.')));
-      infoBox.replaceChildren(...nodes);
+      const warn = nodes.filter((n) => n.className && n.className.indexOf('warn') >= 0), rest = nodes.filter((n) => warn.indexOf(n) < 0);
+      infoBox.replaceChildren(...rest, ...(warn.length ? [ui.klapp('warnung', t('Warnungen') + ' (' + warn.length + ')', warn)] : []));
     }
 
     // Vorlage für Phasen aus der Disziplin übernehmen (nur wenn noch nichts eingetragen ist)
@@ -445,7 +451,7 @@
       serienHead.textContent = isGesamt() ? t('Ergebnis') : t('Serien');
       kastenBox.replaceChildren(h('div', { class: 'kasten' }, gr),
         h('div', { class: 'k-aktiv' }, aktiv.join(' · ')),
-        h('div', { class: 'hilfe' }, hilfen.join(' ')));
+        hilfen.length ? ui.klapp('hilfen', t('Hinweise zu den Schaltern'), [h('div', { class: 'hilfe' }, hilfen.join(' '))]) : null);
     }
     function setProgramm(v) { e.programm = v; mark(); if (isGesamt() && !hasData()) ensureGesamtRows(true); drawKasten(); drawInfo(); drawSerien(); }
     function setSerie(n) {
@@ -617,7 +623,15 @@
           } });
         const shIn = h('input', { type: 'number', min: '1', max: '9999', inputmode: 'numeric', 'data-g': 'schuss', value: +x.schuss > 0 ? x.schuss : '', disabled: ro(), 'aria-label': t('Schusszahl'),
           onchange: (ev) => {
-            x.schuss = Math.max(0, parseInt(ev.target.value, 10) || 0); ev.target.value = x.schuss || ''; mark();
+            x.schuss = Math.max(0, parseInt(ev.target.value, 10) || 0);
+            // Wettkampf und Wertungsprogramm: höchstens so viele Schuss wie die Disziplin vorsieht (Training bleibt frei)
+            const pm = SB.calc.programmShots(disc());
+            if (pm && e.anlass !== 'training' && x.schuss > 0) {
+              const lim = e.programm === 'halb' ? pm.halb : pm.voll;
+              const rest = Math.max(0, lim - e.phasen.reduce((a, q) => a + (q === ph ? 0 : (+(q.serien[0] && q.serien[0].schuss) || 0)), 0));
+              if (x.schuss > rest) { x.schuss = rest; ui.toast(t('Höchstens {n} Schuss laut Programm. Der Wert wurde begrenzt.', { n: lim }), true); }
+            }
+            ev.target.value = x.schuss || ''; mark();
             if (x.ringe != null && x.schuss > 0) { const c = checkRing(x.ringe, x.schuss); if (c.changed) { ui.toast(c.msg, true); x.ringe = c.v; ringIn.value = decStr(c.v); } }
             upHint(); drawSumme(); drawInfo();
           } });
@@ -697,7 +711,7 @@
       summeBox.replaceChildren(h('div', { class: 'summe' },
         h('b', { class: 'num' }, SB.fmtNum(c.rings)), h('span', null, u),
         h('span', null, '·'), h('b', { class: 'num', style: { fontSize: '24px' } }, SB.fmtNum(c.shots, 0)), h('span', null, t('Schuss')),
-        c.avg != null ? h('span', null, 'Ø ' + SB.calc.fmtPerShot(SB.calc.perShot(c.rings, c.scored, unit()), unit()) + ' ' + t('je Schuss')) : null));
+        c.avg != null ? h('span', { class: (unit() === 'ringe' && SB.calc.avgStufe(c.avg, SB.calc.avgArt([e])) ? 'avg-' + SB.calc.avgStufe(c.avg, SB.calc.avgArt([e])) : '') }, 'Ø ' + SB.calc.fmtPerShot(SB.calc.perShot(c.rings, c.scored, unit()), unit()) + ' ' + t('je Schuss')) : null));
       drawInfo();
     }
     function drawVerlauf() {
@@ -773,6 +787,15 @@
       if (cur && cur.archiviert) wOpts.push([cur.id, SB.waffen.label(cur) + ' (' + t('archiviert') + ')']);
       if (!cur && e.waffeSnap) wOpts.push([e.waffeId || 'x', (e.waffeSnap.name || '?') + ' (' + t('gelöscht') + ')']);
       const orte = Array.from(new Set(SB.state.eintraege.map((x) => x.ort).filter(Boolean)));
+      const staetten = (SB.state.settings.staetten || []).filter((x) => x && x.kuerzel && x.name).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0));
+      // Im Feld steht das Kürzel; im Eintrag (e.ort) steht der ausgeschriebene Name zum Zeitpunkt des Eintrags (Ausdruck, Suche, Statistik)
+      const ortIn = h('input', { type: 'text', value: e.ortKz || e.ort || '', list: 'orte-vorschlag', disabled: ro(), autocomplete: 'off',
+        onchange: (ev) => {
+          const v = ev.target.value.trim(), st = staetten.find((x) => x.kuerzel.toLowerCase() === v.toLowerCase());
+          if (st) { e.ort = st.name; e.ortKz = st.kuerzel; ev.target.value = st.kuerzel; }
+          else { e.ort = v; delete e.ortKz; }
+          mark();
+        } });
       const wSel = ui.select(wOpts, e.waffeId || (e.waffeArt ? '__' + e.waffeArt : ''), (v) => {
         const prev = weapon();
         if (v.indexOf('__') === 0) { e.waffeId = ''; e.waffeArt = v.slice(2); v = ''; } else { e.waffeId = v; delete e.waffeArt; }
@@ -786,8 +809,8 @@
         lockBanner,
         h('div', { class: 'zwei' },
           ui.field(t('Datum'), h('input', { type: 'date', value: e.datum, disabled: ro(), onchange: (ev) => { e.datum = ev.target.value; mark(); } })),
-          ui.field(t('Schießstätte'), h('input', { type: 'text', value: e.ort || '', list: 'orte-vorschlag', disabled: ro(), autocomplete: 'off', oninput: (ev) => { e.ort = ev.target.value; mark(); } }))),
-        h('datalist', { id: 'orte-vorschlag' }, orte.map((o) => h('option', { value: o }))),
+          ui.field(t('Schießstätte'), ortIn, SB.state.settings.staetten.length ? (e.ortKz && e.ort ? e.ort : t('Kürzel tippen oder auswählen. Im Ausdruck steht der ausgeschriebene Name.')) : null)),
+        h('datalist', { id: 'orte-vorschlag' }, staetten.map((x) => h('option', { value: x.kuerzel }, x.name)), orte.filter((o) => !staetten.some((x) => x.name === o)).map((o) => h('option', { value: o }))),
         h('div', { class: 'zwei wd-zeile' },
         h('div', { class: 'f' }, h('span', null, t('Waffe')), h('div', { class: 'waffe-zeile' }, wSel, ro() ? null : h('button', { class: 'btn sek waffe-neu', type: 'button', 'aria-label': t('Waffe anlegen'), title: t('Waffe anlegen'), onclick: () => SB.openWaffe(null, (w) => { e.waffeId = w.id; delete e.waffeArt; mark(); build(); }) }, SB.icon('waffe'), SB.icon('plus')))),
         h('div', { class: 'f' }, h('span', null, t('Disziplin')), h('div', { class: 'disc-zeile' }, discSel, discSuche), discSub)),
@@ -807,8 +830,7 @@
         ui.field(t('Schüsse ohne Wertung (z. B. Probeschüsse)'), h('input', { type: 'number', min: '0', inputmode: 'numeric', value: e.schussOhne || '', disabled: ro(), oninput: (ev) => { e.schussOhne = Math.max(0, parseInt(ev.target.value, 10) || 0); mark(); drawSumme(); } })),
         summeBox,
         verlaufBox,
-        h('h3', null, t('Trefferbild')),
-        fotoBox,
+        ui.klapp('trefferbild', t('Trefferbild'), [fotoBox]),
         SB.wetter && SB.wetter.sichtbar(e) ? SB.wetter.panel(e, ro, mark) : null,
         h('details', { class: 'notizen', open: !!e.notiz },
           h('summary', null, t('Notizen')),
@@ -862,7 +884,6 @@
       sh.close(true);
       ui.refresh();
       ui.toast(t('Eintrag abgeschlossen und gesperrt.'));
-      if (SB.sync && SB.sync.onLocked) SB.sync.onLocked(e);
     }
     async function unlock() {
       if (!(await ui.confirm(t('Eintrag entsperren? Die Unterschrift wird verworfen, die Korrektur wird im Verlauf des Eintrags vermerkt.'), { danger: true, ok: t('Entsperren') }))) return;
@@ -887,6 +908,17 @@
       if (w0 && !e.munition) e.munition = w0.kaliber || '';
     }
     build();
-    
+    if (isNew && !SB.state.settings.heimHinweisAus && !(SB.state.profile.verein.name || '').trim()) {
+      let aus = false;
+      const dlg = ui.sheet({ title: t('Heimatverein eintragen'), klein: true });
+      dlg.body.append(
+        h('p', null, t('Dein Heimatverein ist noch nicht eingetragen. Dann kann die Schießstätte nicht vorausgefüllt werden. Du trägst ihn im Menü unter „Profil & Verein“ ein, dort kannst du auch deine Schießstätten mit Kürzel anlegen.')),
+        h('label', { class: 'f', style: { display: 'flex', gap: '10px', alignItems: 'center' } },
+          h('input', { type: 'checkbox', style: { width: '22px', height: '22px', minHeight: 0 }, onchange: (ev) => { aus = ev.target.checked; } }),
+          h('span', { style: { margin: 0, color: 'var(--ink)' } }, t('Nicht mehr anzeigen'))),
+        h('div', { class: 'btnzeile' },
+          h('button', { class: 'btn', type: 'button', onclick: () => { if (aus) { SB.state.settings.heimHinweisAus = true; SB.persist(); } dlg.close(true); sh.close(true); ui.go('profil'); } }, t('Zum Profil')),
+          h('button', { class: 'btn sek', type: 'button', onclick: () => { if (aus) { SB.state.settings.heimHinweisAus = true; SB.persist(); } dlg.close(true); } }, t('Später'))));
+    }
   };
 })();

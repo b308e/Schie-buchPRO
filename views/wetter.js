@@ -39,7 +39,7 @@
       h('div', { class: 'f' }, h('span', null, t('Wetter und Standort im Backup mitsichern')),
         ui.seg([[false, t('Nein')], [true, t('Ja')]], c.inBackup !== false, (v) => { c.inBackup = v; save(); }),
         h('div', { class: 'hilfe' }, t('Bei „Nein“ bleiben die Werte nur auf diesem Gerät. Die Prüfsumme gesperrter Einträge bleibt gültig.'))),
-      h('div', { class: 'f' }, h('span', null, t('An Vereinssoftware und Clubshot mitsenden')),
+      h('div', { class: 'f' }, h('span', null, t('An Clubshot mitsenden')),
         ui.seg([[false, t('Nein')], [true, t('Ja')]], c.inSync === true, (v) => { c.inSync = v; save(); }),
         h('div', { class: 'hilfe' }, t('Standardmäßig wird beides nicht mitgesendet.'))),
       h('h3', null, t('Woher die Daten kommen')),

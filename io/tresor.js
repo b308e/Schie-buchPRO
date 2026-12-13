@@ -12,7 +12,7 @@
   const str = (v) => (typeof v === 'string' ? v : '');
   const SNAP_ORDER = ['name', 'hersteller', 'kaliber', 'serial', 'art'];
   // Bereiche, die ohne Tresor-Passwort nicht erreichbar sind
-  const ROUTEN = new Set(['profil', 'sync', 'clubshot', 'nachweise']);
+  const ROUTEN = new Set(['profil', 'clubshot', 'nachweise']);
 
   let key = null;     // CryptoKey, nur im Arbeitsspeicher
   let letzt = null;   // zuletzt verschlüsselter Klartext (JSON-Text)
@@ -323,7 +323,7 @@
       main.append(
         h('p', null, t('Der Tresor verschlüsselt die persönlichsten Angaben mit einem eigenen Passwort. Das Erfassen von Schüssen bleibt ohne Passwort möglich.')),
         h('h3', null, t('Im Tresor')),
-        h('ul', null, ...[t('Name, Vorname, Adresse'), t('Mitgliedsnummern'), t('WBK-Nummern und Behörden'), t('Seriennummern der Waffen'), t('Sachkundenachweis (Datei)'), t('Zugangsdaten für Vereinssoftware und Clubshot')].map((x) => h('li', null, x))),
+        h('ul', null, ...[t('Name, Vorname, Adresse'), t('Mitgliedsnummern'), t('WBK-Nummern und Behörden'), t('Seriennummern der Waffen'), t('Sachkundenachweis (Datei)'), t('Zugangsdaten für Clubshot')].map((x) => h('li', null, x))),
         h('h3', null, t('Nicht im Tresor')),
         h('p', { class: 'muted' }, t('Ergebnisse, Einträge, Waffen und ihre Zuordnung, Disziplinen und Statistik.')),
         h('div', { class: 'hinweis' }, t('Wer das Passwort vergisst, kann den Tresor nur zurücksetzen. Dann sind diese Angaben weg und du trägst sie neu ein. Einträge und Ergebnisse bleiben erhalten. Das Backup mit Passwort sichert alles.')),

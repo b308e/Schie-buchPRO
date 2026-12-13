@@ -60,6 +60,29 @@
   }
 
   // Je Verband eine Zeile: Verband, eigene Mitgliedsnummer, Vereinsnummer (zwei Listen, nach Verbandsname zusammengeführt)
+  // Eigene Schießstätten: Kürzel zum schnellen Eintragen, ausgeschriebener Name wird im Eintrag und im Ausdruck verwendet
+  function staettenBlock(S) {
+    S.staetten = S.staetten || [];
+    const box = h('div', { class: 'f' });
+    const draw = () => {
+      box.replaceChildren(
+        h('span', null, t('Schießstätten')),
+        h('div', { class: 'hilfe', style: { marginBottom: '8px' } }, t('Name ausgeschrieben und Kürzel. Im Eintrag genügt das Kürzel, im Ausdruck steht der Name. Mit dem Stern merkst du Favoriten, sie stehen in der Auswahl oben.')),
+        ...S.staetten.map((x) => h('div', { class: 'stt-zeile' },
+          h('button', { class: 'stern', type: 'button', 'aria-pressed': String(!!x.fav), 'aria-label': t('Favorit'), onclick: (ev) => { x.fav = !x.fav; SB.save(); ev.currentTarget.setAttribute('aria-pressed', String(!!x.fav)); ev.currentTarget.querySelector('svg').setAttribute('fill', x.fav ? 'currentColor' : 'none'); } }, SB.icon('stern')),
+          ui.text(x.kuerzel, (v) => { x.kuerzel = v.trim(); SB.save(); }, { placeholder: t('Kürzel'), 'aria-label': t('Kürzel'), autocapitalize: 'characters', maxlength: '12' }),
+          ui.text(x.name, (v) => { x.name = v; SB.save(); }, { placeholder: t('Name der Schießstätte'), 'aria-label': t('Name der Schießstätte') }),
+          h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('Entfernen'), onclick: () => { S.staetten = S.staetten.filter((y) => y !== x); SB.save(); draw(); } }, SB.icon('muell')))),
+        h('button', { class: 'btn sek', type: 'button', onclick: () => { S.staetten.push({ kuerzel: '', name: '' }); SB.save(); draw(); } }, SB.icon('plus'), t('Schießstätte hinzufügen')));
+    };
+    draw();
+    return box;
+  }
+
+  SB.views.staetten = function (main) {
+    main.append(staettenBlock(SB.state.settings));
+    main.querySelectorAll('.stern[aria-pressed="true"] svg').forEach((v) => v.setAttribute('fill', 'currentColor'));
+  };
   function verbandZeilen(P, V) {
     const box = h('div');
     const key = (s) => String(s || '').trim().toUpperCase();
@@ -110,13 +133,14 @@
           h('button', { class: 'btn klein', type: 'button', onclick: () => ui.go('komfort') }, t('Komfortfunktionen')))]),
 
       h('h3', null, t('Heimatverein')),
-      ui.field(t('Vereinsname'), inp(V, 'name')),
-      ui.field(t('Straße und Hausnummer'), inp(V, 'strasse')),
-      h('div', { class: 'zwei', style: { gridTemplateColumns: '1fr 2fr' } }, ui.field(t('PLZ'), inp(V, 'plz', { inputmode: 'numeric' })), ui.field(t('Ort'), inp(V, 'ort'))),
+      ui.field(t('Vereinsname'), inp(V, 'name', { placeholder: t('z. B. Schützenverein Musterstadt') })),
+      ui.field(t('Straße und Hausnummer'), inp(V, 'strasse', { placeholder: t('z. B. Schützenweg 1') })),
+      h('div', { class: 'zwei', style: { gridTemplateColumns: '1fr 2fr' } }, ui.field(t('PLZ'), inp(V, 'plz', { inputmode: 'numeric', placeholder: '12345' })), ui.field(t('Ort'), inp(V, 'ort', { placeholder: t('z. B. Musterstadt') }))),
       h('label', { class: 'f', style: { display: 'flex', gap: '10px', alignItems: 'center' } },
         h('input', { type: 'checkbox', style: { width: '22px', height: '22px', minHeight: 0 }, checked: !S.ortAbw && !S.defaultOrt, onchange: (e) => { S.ortAbw = !e.target.checked; if (e.target.checked) S.defaultOrt = ''; SB.persist(); ui.refresh(); } }),
         h('span', { style: { margin: 0, color: 'var(--ink)' } }, t('Der Heimatverein ist meine Standard-Schießstätte'))),
       S.ortAbw || S.defaultOrt ? ui.field(t('Abweichende Standard-Schießstätte'), inp(S, 'defaultOrt', { placeholder: V.name }), t('Wird bei neuen Einträgen vorausgefüllt.')) : null,
+      SB.komfort() ? staettenBlock(S) : null,
       h('div', { class: 'f' }, h('span', null, t('Erfassung bei neuen Einträgen')),
         ui.seg([['serien', t('Serien')], ['gesamt', t('Nur Gesamtergebnis')]], S.erfassung === 'gesamt' ? 'gesamt' : 'serien', (v) => { S.erfassung = v; SB.persist(); }),
         h('div', { class: 'hilfe' }, t('Voreinstellung für neue Einträge. Im Eintrag lässt sie sich jederzeit ändern.'))),
@@ -124,7 +148,7 @@
         if (!(await ui.confirm(t('Den Heimatverein auf die Voreinstellung (Schützenverein Breitenstein) zurücksetzen?')))) return;
         P.verein = SB.defaults().profile.verein; SB.persist(); ui.refresh();
       } }, t('Voreinstellung wiederherstellen'))),
-      h('div', { class: 'hinweis' }, t('Alle Angaben bleiben auf diesem Gerät und werden nur in deine Ausdrucke und – falls eingerichtet – an deine Vereinssoftware übernommen.')));
+      h('div', { class: 'hinweis' }, t('Alle Angaben bleiben auf diesem Gerät und werden nur in deine Ausdrucke und – falls eingerichtet – an Clubshot übernommen.')));
   };
 
   function sachkunde(P) {
@@ -183,7 +207,7 @@
   SB.views.komfort = function (main) {
     const an = SB.komfort();
     main.append(
-      h('p', null, t('Die App kommt ohne diese Zusatzfunktionen aus: Waffen, Schießbuch, Disziplinen, Statistik, Backup und die Anbindung an die Vereinssoftware bleiben immer verfügbar.')),
+      h('p', null, t('Die App kommt ohne diese Zusatzfunktionen aus: Waffen, Schießbuch, Disziplinen, Statistik, Backup und die Anbindung an Clubshot bleiben immer verfügbar.')),
       h('h3', null, t('Zusätzlich enthalten')),
       h('ul', null, ...KOMFORT_PUNKTE().map((x) => h('li', null, x))),
       h('div', { class: 'f' }, h('span', null, t('Komfortfunktionen')),

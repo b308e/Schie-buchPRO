@@ -5,6 +5,10 @@
   SB.views.clubshot = function (main) {
     const o = SB.state.settings.clubshot;
     const P = SB.clubshot.pro;
+    main.append(h('div', { class: 'hinweis clubwerbung' },
+      h('b', null, t('Mit Clubshot mehr aus dem Schießbuch machen.')), ' ',
+      t('Mit einem bestehenden Clubshot-Abo stehen dir mehr Disziplinen zur Verfügung.'), ' ',
+      h('a', { href: 'https://demo.myclubshot.de', target: '_blank', rel: 'noopener noreferrer' }, t('Clubshot ansehen'))));
     if (!o.proUrl) o.proUrl = P.ENDPOINT;
 
     // ---------- Übertragung mit Token ----------

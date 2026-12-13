@@ -1,7 +1,59 @@
 {
- "version": "0.32",
- "build": "5ebacd6274",
+ "version": "0.32.3",
+ "build": "3ed2367b89",
  "verlauf": [
+  {
+   "v": "0.32.3",
+   "datum": "2026-12-13",
+   "de": [
+    "Schießstätten haben einen eigenen Menüeintrag (bei eingeschalteten Komfortfunktionen). Favoriten markierst du mit dem Stern, sie stehen in der Auswahl oben.",
+    "Im Eintrag steht in der Schießstätte das Kürzel, im Ausdruck und in der Liste der ausgeschriebene Name zum Zeitpunkt des Eintrags. Eine spätere Umbenennung ändert bestehende Einträge nicht.",
+    "Der Hinweis zum Backup auf der Startseite ist wieder offen und lässt sich zuklappen. Das Wort „Backup“ steht in Rot.",
+    "Waffe und Disziplin stehen im Eintrag wieder nebeneinander. Der Text zur Backup-Sicherung nennt nur noch den Clubshot-Zugang."
+   ],
+   "en": [
+    "Ranges have their own menu entry (with comfort features on). Mark favourites with the star; they appear at the top of the list.",
+    "In an entry the range shows the abbreviation; the printout and lists show the full name as it was when the entry was made. Renaming a range later does not change existing entries.",
+    "The backup notice on the start page is open again and can be collapsed. The word “Backup” is shown in red.",
+    "Weapon and discipline are side by side again in an entry. The backup text now mentions only the Clubshot access."
+   ]
+  },
+  {
+   "v": "0.32.2",
+   "datum": "2026-12-13",
+   "de": [
+    "Neu: Schießstätten mit Kürzel. Im Profil unter „Heimatverein“ legst du Schießstätten mit ausgeschriebenem Namen und Kürzel an. Im Eintrag genügt das Kürzel, der Name wird eingesetzt und im Ausdruck verwendet.",
+    "Neuer Eintrag: Ist der Heimatverein noch nicht eingetragen, weist ein Dialog darauf hin, wo das geht. Mit „Nicht mehr anzeigen“ lässt er sich abschalten.",
+    "Im Eintrag stehen Waffe und Disziplin untereinander. Im Disziplin-Feld steht nur die Nummer, der ausgeschriebene Name darunter. In der geöffneten Liste stehen Nummer und Name. Ohne Disziplin erklärt ein Hinweis, dass man für Serien und Wertung eine wählt.",
+    "Der Hinweis zum Backup beim ersten Start ist zugeklappt und überdeckt nichts mehr. Die Meldung „Neu in Version“ blendet sich nach einigen Sekunden aus."
+   ],
+   "en": [
+    "New: ranges with abbreviations. In the profile under “Home club” you add ranges with a full name and an abbreviation. In an entry the abbreviation is enough; the name is filled in and used in the printout.",
+    "New entry: if the home club is not entered yet, a dialog points out where to do that. “Do not show again” switches it off.",
+    "In an entry, weapon and discipline are stacked. The discipline field shows only the number with the full name below; the open list shows number and name. Without a discipline, a note explains that you pick one for series and scoring.",
+    "The backup notice on first start is collapsed and no longer covers anything. The “New in version” message fades out after a few seconds."
+   ]
+  },
+  {
+   "v": "0.32.1",
+   "datum": "2026-12-13",
+   "de": [
+    "Die Vereinssoftware-Anbindung (Sync) ist entfallen. Übertragen wird nur noch mit Clubshot; im Menü unter „Clubshot“ steht jetzt ein Hinweis auf mehr Disziplinen mit bestehendem Abo.",
+    "Vereinsname, Adresse und Vereinsnummern sind nicht mehr vorbelegt. Die Felder zeigen graue Beispiele; die Angaben trägst du selbst im Profil ein.",
+    "Im Eintrag lassen sich Trefferbild, Warnungen und die Hinweise zu den Schaltern einklappen wie Wetter und Standort. Bei einer Neuinstallation sind sie offen; der Zustand wird gemerkt.",
+    "Der Durchschnitt je Schuss in der Ergebnisanzeige folgt jetzt den Farbstufen der Statistik.",
+    "Behoben: Der Menüpunkt „Tresor“ stand doppelt.",
+    "Im Menü steht ganz unten der Hinweis auf die Lizenz (Apache License 2.0)."
+   ],
+   "en": [
+    "The club software connection (sync) has been removed. Data is now transferred with Clubshot only; the menu entry “Clubshot” now points to more disciplines with an existing subscription.",
+    "Club name, address and club numbers are no longer pre-filled. The fields show grey examples; you enter your own details in the profile.",
+    "In an entry, the target photo, warnings and the notes on the switches can be collapsed like weather and location. They are open on a fresh install; the state is remembered.",
+    "The average per shot in the result display now uses the colour levels of the statistics.",
+    "Fixed: the menu item “Vault” appeared twice.",
+    "The bottom of the menu now shows the licence notice (Apache License 2.0)."
+   ]
+  },
   {
    "v": "0.32",
    "datum": "2026-12-12",

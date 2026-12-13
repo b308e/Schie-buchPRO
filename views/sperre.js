@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const SB = window.SB, h = SB.h, t = SB.t, ui = SB.ui;
-  const GESPERRT = new Set(['profil', 'backup', 'sync', 'clubshot', 'nachweise', 'teilen', 'sperre']);
+  const GESPERRT = new Set(['profil', 'backup', 'clubshot', 'nachweise', 'teilen', 'sperre']);
   const MIN_PUNKTE = 4, ITER = 200000;
   const enc = new TextEncoder();
 
@@ -211,7 +211,7 @@
     const inhalt = h('div');
     const neu = () => { main.replaceChildren(); SB.views.sperre(main); };
     main.append(
-      h('p', null, t('Die Sperre schützt Adresse, WBK-Nummern, Backup, Nachweise und die Zugänge zur Vereinssoftware. Das Erfassen von Einträgen bleibt frei. Im Waffenschrank sind die Seriennummern verdeckt, bis du entsperrst.')),
+      h('p', null, t('Die Sperre schützt Adresse, WBK-Nummern, Backup, Nachweise und den Zugang zu Clubshot. Das Erfassen von Einträgen bleibt frei. Im Waffenschrank sind die Seriennummern verdeckt, bis du entsperrst.')),
       inhalt);
     if (!kann()) { inhalt.append(h('div', { class: 'hinweis warn' }, t('Dieser Browser bietet die nötige Verschlüsselungsfunktion nicht, die Sperre ist nicht verfügbar.'))); return; }
     if (!aktiv()) {
