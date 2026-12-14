@@ -3,6 +3,15 @@
   'use strict';
   window.SB = window.SB || {};
   SB.VERLAUF = [
+    { v: '0.33', datum: '2026-12-13',
+      de: ['Neu: Schießstätten-Details (Menü › Schießstätten, bei eingeschalteten Komfortfunktionen, standardmäßig aus, getrennt von „Wetter und Standort“). Zu jeder Schießstätte kannst du die Position speichern und mit „Route“ die Karten-App deines Handys öffnen, dazu Standgebühren, Schießbahnen, Öffnungszeiten und Hinweise eintragen.',
+        'Im Eintrag erscheint unter der Schießstätte ein Knopf „Route“ und die Öffnungszeit von heute, wenn sie hinterlegt sind. Die Position wird nur gemessen, wenn du „Aktuelle Position übernehmen“ tippst, und nicht an Clubshot gesendet.',
+        'Behoben: In „Waffe bearbeiten“ standen Kompensator und Griff nicht auf gleicher Höhe, der Text im Feld war abgeschnitten.',
+        'Die Schalter im Eintrag (Programm, Ablauf, Erfassung, Wertung) nutzen jetzt die ganze Breite bei gleicher Höhe. Die Angaben laut Liste über den Schaltern lassen sich einklappen.'],
+      en: ['New: range details (menu › Ranges, with comfort features on, off by default, separate from “Weather and location”). For each range you can save the position and open your phone’s map app with “Route”, and enter fees, lanes, opening hours and notes.',
+        'In an entry, a “Route” button and today’s opening hours appear below the range when saved. The position is measured only when you tap “Use current position” and is not sent to Clubshot.',
+        'Fixed: in “Edit weapon”, compensator and grip were not level and the text in the field was cut off.',
+        'The switches in an entry (programme, sequence, recording, scoring) now use the full width at the same height. The details from the list above the switches can be collapsed.'] },
     { v: '0.32.3', datum: '2026-12-13',
       de: ['Schießstätten haben einen eigenen Menüeintrag (bei eingeschalteten Komfortfunktionen). Favoriten markierst du mit dem Stern, sie stehen in der Auswahl oben.',
         'Im Eintrag steht in der Schießstätte das Kürzel, im Ausdruck und in der Liste der ausgeschriebene Name zum Zeitpunkt des Eintrags. Eine spätere Umbenennung ändert bestehende Einträge nicht.',

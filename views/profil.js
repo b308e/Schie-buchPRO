@@ -67,12 +67,14 @@
     const draw = () => {
       box.replaceChildren(
         h('span', null, t('Schießstätten')),
+        h('div', { class: 'f' }, h('span', null, t('Details: Route, Standgebühren, Schießbahnen, Öffnungszeiten')),
+          ui.seg([[false, t('Aus')], [true, t('Ein')]], S.staettenDetails === true, (v) => { S.staettenDetails = v; SB.persist(); draw(); })),
         h('div', { class: 'hilfe', style: { marginBottom: '8px' } }, t('Name ausgeschrieben und Kürzel. Im Eintrag genügt das Kürzel, im Ausdruck steht der Name. Mit dem Stern merkst du Favoriten, sie stehen in der Auswahl oben.')),
-        ...S.staetten.map((x) => h('div', { class: 'stt-zeile' },
+        ...S.staetten.map((x) => h('div', { class: 'stt-eintrag' }, h('div', { class: 'stt-zeile' },
           h('button', { class: 'stern', type: 'button', 'aria-pressed': String(!!x.fav), 'aria-label': t('Favorit'), onclick: (ev) => { x.fav = !x.fav; SB.save(); ev.currentTarget.setAttribute('aria-pressed', String(!!x.fav)); ev.currentTarget.querySelector('svg').setAttribute('fill', x.fav ? 'currentColor' : 'none'); } }, SB.icon('stern')),
           ui.text(x.kuerzel, (v) => { x.kuerzel = v.trim(); SB.save(); }, { placeholder: t('Kürzel'), 'aria-label': t('Kürzel'), autocapitalize: 'characters', maxlength: '12' }),
           ui.text(x.name, (v) => { x.name = v; SB.save(); }, { placeholder: t('Name der Schießstätte'), 'aria-label': t('Name der Schießstätte') }),
-          h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('Entfernen'), onclick: () => { S.staetten = S.staetten.filter((y) => y !== x); SB.save(); draw(); } }, SB.icon('muell')))),
+          h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('Entfernen'), onclick: () => { S.staetten = S.staetten.filter((y) => y !== x); SB.save(); draw(); } }, SB.icon('muell'))), SB.staetten.detailsZeile(x))),
         h('button', { class: 'btn sek', type: 'button', onclick: () => { S.staetten.push({ kuerzel: '', name: '' }); SB.save(); draw(); } }, SB.icon('plus'), t('Schießstätte hinzufügen')));
     };
     draw();

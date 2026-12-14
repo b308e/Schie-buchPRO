@@ -352,7 +352,7 @@
       chk.forEach((x) => (QK[x.k] || []).forEach((l) => doppelt.add(t(l))));
       if (d && d.art === 'SG') nodes.push(h('div', { class: 'hinweis' }, t('Armbrust/Bogen: Training und Fortschritt – keine Schusswaffe, daher keine Waffenprüfung und kein Eintrag in den Waffennachweisen.')));
       const q = SB.disc.quick(d), qNote = q.filter((x) => x[0] === t('Hinweis')), qRest = q.filter((x) => x[0] !== t('Hinweis') && !doppelt.has(x[0]));
-      if (qRest.length) nodes.push(h('div', { class: 'hinweis' }, qRest.map((x) => x[0] + ': ' + x[1]).join(' · '), h('div', { class: 'muted', style: { fontSize: '12px' } }, t('laut Liste, ohne Gewähr'))));
+      if (qRest.length) nodes.push(ui.klapp('kurzinfo', t('Angaben laut Liste'), [h('div', { class: 'hinweis' }, qRest.map((x) => x[0] + ': ' + x[1]).join(' · '), h('div', { class: 'muted', style: { fontSize: '12px' } }, t('laut Liste, ohne Gewähr')))]));
       qNote.forEach((x) => nodes.push(h('div', { class: 'hinweis' }, x[1])));
       if (d && d.src === 'BDS' && SB.isWettkampf(e.anlass)) nodes.push(h('div', { class: 'hinweis' }, t('Hinweis: Für den WSV-Wettkampfnachweis zählen nur Wettkämpfe nach DSB-Sportordnung oder Liste B.')));
       if (e.programm !== 'frei') {
@@ -410,7 +410,7 @@
     // ---- Schaltleiste (wie ein Sicherungskasten): schmale Schalter mit Anfangsbuchstaben, darunter der Name der Gruppe ----
     const kastenBox = h('div', { class: 'kasten-box' });
     function kGruppe(label, opts, value, onchange) {
-      return h('div', { class: 'k-gr' },
+      return h('div', { class: 'k-gr', style: { flex: opts.length + ' 1 0' } },
         h('div', { class: 'k-sw', role: 'group', 'aria-label': label }, opts.map((o) => h('button', { type: 'button', 'aria-pressed': String(String(o[0]) === String(value)), title: o[2], 'aria-label': o[2], disabled: ro(), onclick: () => onchange(o[0]) }, o[1]))),
         h('div', { class: 'k-lab' }, label));
     }
@@ -779,6 +779,8 @@
       SB.entries.verifyStatus(e).then((s) => { const ok = s === 'ok'; st.textContent = ok ? t('Prüfsumme gültig ✓') : s === 'zu' ? t('Prüfung nur bei geöffnetem Tresor.') : s === 'fehlt' ? t('Seriennummer fehlt, bitte bei der Waffe nachtragen.') : t('Prüfsumme stimmt nicht – der Eintrag wurde nach dem Sperren verändert!'); st.style.color = ok ? 'var(--gruen)' : (s === 'zu' || s === 'fehlt') ? 'var(--muted)' : 'var(--rot)'; st.style.fontWeight = '600'; });
     }
 
+    const routeBox = h('div');
+    function drawRoute() { const n = SB.staetten && SB.staetten.routeNode(e.ort, e.ortKz); routeBox.replaceChildren(...(n ? [n] : [])); }
     // ---------- Formular ----------
     function build() {
       const ws = SB.waffen.list();
@@ -794,7 +796,7 @@
           const v = ev.target.value.trim(), st = staetten.find((x) => x.kuerzel.toLowerCase() === v.toLowerCase());
           if (st) { e.ort = st.name; e.ortKz = st.kuerzel; ev.target.value = st.kuerzel; }
           else { e.ort = v; delete e.ortKz; }
-          mark();
+          mark(); drawRoute();
         } });
       const wSel = ui.select(wOpts, e.waffeId || (e.waffeArt ? '__' + e.waffeArt : ''), (v) => {
         const prev = weapon();
@@ -810,6 +812,7 @@
         h('div', { class: 'zwei' },
           ui.field(t('Datum'), h('input', { type: 'date', value: e.datum, disabled: ro(), onchange: (ev) => { e.datum = ev.target.value; mark(); } })),
           ui.field(t('Schießstätte'), ortIn, SB.state.settings.staetten.length ? (e.ortKz && e.ort ? e.ort : t('Kürzel tippen oder auswählen. Im Ausdruck steht der ausgeschriebene Name.')) : null)),
+        routeBox,
         h('datalist', { id: 'orte-vorschlag' }, staetten.map((x) => h('option', { value: x.kuerzel }, x.name)), orte.filter((o) => !staetten.some((x) => x.name === o)).map((o) => h('option', { value: o }))),
         h('div', { class: 'zwei wd-zeile' },
         h('div', { class: 'f' }, h('span', null, t('Waffe')), h('div', { class: 'waffe-zeile' }, wSel, ro() ? null : h('button', { class: 'btn sek waffe-neu', type: 'button', 'aria-label': t('Waffe anlegen'), title: t('Waffe anlegen'), onclick: () => SB.openWaffe(null, (w) => { e.waffeId = w.id; delete e.waffeArt; mark(); build(); }) }, SB.icon('waffe'), SB.icon('plus')))),
@@ -908,6 +911,7 @@
       if (w0 && !e.munition) e.munition = w0.kaliber || '';
     }
     build();
+    drawRoute();
     if (isNew && !SB.state.settings.heimHinweisAus && !(SB.state.profile.verein.name || '').trim()) {
       let aus = false;
       const dlg = ui.sheet({ title: t('Heimatverein eintragen'), klein: true });

@@ -15,6 +15,7 @@
         theme: 'auto',
         defaultOrt: '',
         staetten: [],
+        staettenDetails: false,
         heimHinweisAus: false,
         erfassung: 'serien',
         serienLaenge: {},
@@ -99,6 +100,19 @@
       });
     }
     if (Array.isArray(d.waffen)) d.waffen = d.waffen.filter((w) => obj(w) && typeof w.id === 'string' && w.id);
+    if (obj(d.settings) && Array.isArray(d.settings.staetten)) {
+      const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+      const zl = (arr, ks) => (Array.isArray(arr) ? arr.filter(obj).slice(0, 50).map((z) => { const o = {}; ks.forEach((k) => { o[k] = str(z[k], 120); }); return o; }) : []);
+      d.settings.staetten = d.settings.staetten.filter(obj).slice(0, 200).map((x) => {
+        const o = { kuerzel: str(x.kuerzel, 12), name: str(x.name, 120) };
+        if (x.fav === true) o.fav = true;
+        if (Number.isFinite(x.lat) && Number.isFinite(x.lon) && Math.abs(x.lat) <= 90 && Math.abs(x.lon) <= 180) { o.lat = x.lat; o.lon = x.lon; if (Number.isFinite(x.genau)) o.genau = x.genau; }
+        o.gebuehren = zl(x.gebuehren, ['text', 'betrag']); o.bahnen = zl(x.bahnen, ['dist', 'anzahl', 'art']);
+        o.zeiten = {}; ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'].forEach((k) => { if (obj(x.zeiten)) o.zeiten[k] = str(x.zeiten[k], 80); });
+        o.zeitenNotiz = str(x.zeitenNotiz, 200); o.notiz = str(x.notiz, 1000);
+        return o;
+      });
+    }
     if ('tresor' in d) {
       const b = d.tresor, ok = obj(b) && ['salt', 'iv', 'ct'].every((k) => typeof b[k] === 'string' && b[k].length < 40e6 && /^[A-Za-z0-9+/=]*$/.test(b[k])) && Number.isInteger(b.iter) && b.iter >= 100000 && b.iter <= 5000000;
       d.tresor = ok ? { v: 1, salt: b.salt, iter: b.iter, iv: b.iv, ct: b.ct } : null;

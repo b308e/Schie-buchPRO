@@ -189,7 +189,7 @@
         h('div', { class: 'hilfe' }, t('Offene Visierung und höchstens eine Optik (Zielfernrohr oder Rotpunkt). Im BDS ist Optik nur in der Freien Klasse erlaubt, im DSB bei Kurzwaffen nicht.'))),
       montBox,
       lwBox,
-      h('div', { class: 'zwei' },
+      h('div', { class: 'zwei lbl2' },
   ui.field(t('Kompensator / Mündungsbremse'), ui.select([['', t('— nicht angegeben —')], ['nein', t('keiner')], ['abnehmbar', t('vorhanden, abnehmbar')], ['fest', t('vorhanden, nicht entfernbar')]], w.kompensator || '', (v) => set('kompensator', v)), t('Nur in der Freien Klasse erlaubt, sonst muss er vor dem Wettkampf entfernt werden. Lässt er sich nicht entfernen, ist die Waffe Freie Klasse.')),
   ui.field(t('Griff'), ui.select([['', t('— nicht angegeben —')], ['standard', t('Standard')], ['einseitig', t('einseitig geformt')], ['form', t('Formgriff')]], w.griff || '', (v) => set('griff', v)), t('Standard: beidseitig annähernd gleich, mit der schwachen Hand sicher haltbar. Einseitig z. B. mit Daumenauflage, Formgriff mit Handballen-/Handgelenkauflage. Formgriffe sind nur in der Freien Klasse erlaubt, bei Mehrdistanz nur beidseitig gleiche Griffe.'))),
       ui.field(t('Haltepunkt'), ui.select(HALTE(), w.haltepunkt, (v) => set('haltepunkt', v))),

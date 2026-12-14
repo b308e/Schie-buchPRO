@@ -311,10 +311,10 @@ body.test .kopf{top:26px}
 .wbk-karte{background:var(--papier);border:1px solid var(--linie);border-radius:10px;padding:4px 12px 10px;margin:0 0 10px}
 .wbk-karte .btnzeile{align-items:center;margin-top:4px}
 /* Schaltleiste der Erfassung (Sicherungskasten) */
-.kasten{display:flex;flex-wrap:nowrap;gap:6px;align-items:flex-start;overflow-x:auto}
-.k-gr{display:flex;flex-direction:column;align-items:center;gap:3px}
-.k-sw{display:flex;border:1px solid var(--linie);border-radius:6px;overflow:hidden;background:var(--feld)}
-.k-sw button{min-width:26px;min-height:42px;padding:0 3px;border:0;border-right:1px solid var(--linie);background:transparent;font-weight:650;font-size:15px;cursor:pointer;color:inherit}
+.kasten{display:flex;flex-wrap:nowrap;gap:6px;align-items:flex-start}
+.k-gr{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.k-sw{display:flex;width:100%;border:1px solid var(--linie);border-radius:6px;overflow:hidden;background:var(--feld)}
+.k-sw button{flex:1;min-width:0;min-height:42px;padding:0 3px;border:0;border-right:1px solid var(--linie);background:transparent;font-weight:650;font-size:15px;cursor:pointer;color:inherit}
 .k-sw button:last-child{border-right:0}
 .k-sw button[aria-pressed="true"]{background:var(--ink);color:var(--papier)}
 .k-sw button:disabled{opacity:.6;cursor:default}
@@ -386,3 +386,10 @@ details.klapp>summary{cursor:pointer;font-weight:700;font-size:17px;margin:18px 
 details.start-hinweis>summary{cursor:pointer}details.start-hinweis p{margin:8px 0}
 .stt-zeile{display:grid;grid-template-columns:42px 1fr 2fr auto;gap:8px;margin-bottom:8px;align-items:center}
 .rot-wort{color:var(--rot)}
+
+.lbl2>.f>span{display:block;min-height:3.4em;line-height:1.3}.lbl2 select{font-size:14px;padding-left:10px;padding-right:26px}
+.stt-eintrag{margin-bottom:6px}.stt-detail{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px 50px;font-size:13px}
+.route-box{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:-2px 0 10px;font-size:13.5px}
+.st-zeile{display:flex;gap:6px;margin-bottom:6px;align-items:center}.st-zeile input{min-width:0}
+.st-tag{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;margin-bottom:6px}
+.btn.klein svg{width:18px;height:18px;vertical-align:-4px;margin-right:4px}
