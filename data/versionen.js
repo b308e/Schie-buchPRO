@@ -3,6 +3,15 @@
   'use strict';
   window.SB = window.SB || {};
   SB.VERLAUF = [
+    { v: '0.33.1', datum: '2026-12-13',
+      de: ['Sicherheit: Beim Einspielen eines Backups wird der Sachkundenachweis nur noch als geprüfte Datei aus der Backup-Datei selbst übernommen (PDF oder JPEG, höchstens 4 MB). Eine fremde Adresse aus einer manipulierten Datei wird nicht mehr abgerufen.',
+        'Sicherheit: Die Kennungen der App werden jetzt durchgehend mit sicheren Zufallswerten erzeugt.',
+        'Die Sicherheitsrichtlinie erlaubt keine Klartext-Verbindungen mehr (nur HTTPS, lokal ausgenommen).',
+        'Beim Clubshot-Token weist die App darauf hin, wenn er ohne Tresor nur im Browser des Geräts liegt.'],
+      en: ['Security: when a backup is imported, the certificate of competence is now only taken over as a checked file from the backup file itself (PDF or JPEG, at most 4 MB). A foreign address from a manipulated file is no longer fetched.',
+        'Security: the app’s IDs are now consistently generated with secure random values.',
+        'The security policy no longer allows clear-text connections (HTTPS only, with a local exception).',
+        'For the Clubshot token, the app now points out when it is stored only in the device’s browser without the vault.'] },
     { v: '0.33', datum: '2026-12-13',
       de: ['Neu: Schießstätten-Details (Menü › Schießstätten, bei eingeschalteten Komfortfunktionen, standardmäßig aus, getrennt von „Wetter und Standort“). Zu jeder Schießstätte kannst du die Position speichern und mit „Route“ die Karten-App deines Handys öffnen, dazu Standgebühren, Schießbahnen, Öffnungszeiten und Hinweise eintragen.',
         'Im Eintrag erscheint unter der Schießstätte ein Knopf „Route“ und die Öffnungszeit von heute, wenn sie hinterlegt sind. Die Position wird nur gemessen, wenn du „Aktuelle Position übernehmen“ tippst, und nicht an Clubshot gesendet.',

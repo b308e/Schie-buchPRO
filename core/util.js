@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const SB = (window.SB = window.SB || {});
-  SB.VERSION = '0.33';
+  SB.VERSION = '0.33.1';
   SB.lang = 'de';
   SB.EN = SB.EN || {};
 
@@ -21,9 +21,15 @@
     try { return fn(); } finally { SB.lang = prev; }
   };
 
+  let uidFolge = 0;
   SB.uid = function () {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-    return 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    if (window.crypto && crypto.getRandomValues) {
+      const b = crypto.getRandomValues(new Uint8Array(16));
+      return 'id-' + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+    }
+    // Letzte Notlösung ohne Web-Crypto (z. B. uralte Browser): Zeit und Zähler, kein vorhersagbarer Zufall
+    return 'id-' + Date.now().toString(36) + '-' + (++uidFolge).toString(36);
   };
   SB.nowIso = () => new Date().toISOString();
   SB.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

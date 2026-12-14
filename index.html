@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: http: data: blob:; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: data: blob: http://localhost:* http://127.0.0.1:*; frame-src 'self' https://accounts.google.com/gsi/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Schießbuch</title>
 <meta name="description" content="Digitales Schießbuch für Sportschützen – offline nutzbar">
@@ -21,14 +21,14 @@
 <div id="layer"></div>
 <div id="printRoot" hidden></div>
 <noscript>Das Schießbuch benötigt JavaScript.</noscript>
-<script src="core/util.js?v=490e10c343"></script>
-<script src="data/i18n-en.js?v=6ceab35418"></script>
-<script src="data/versionen.js?v=10284bd7cc"></script>
+<script src="core/util.js?v=bcfc3b0d55"></script>
+<script src="data/i18n-en.js?v=f735a31db6"></script>
+<script src="data/versionen.js?v=9d25a43a86"></script>
 <script src="core/store.js?v=e7f16749d5"></script>
 <script src="core/teile.js?v=477486638f"></script>
 <script src="teile-index.js?v=0551b62c39"></script>
 <script src="io/registry.js?v=91a4cc347a"></script>
-<script src="io/backup-json.js?v=3b6f704add"></script>
+<script src="io/backup-json.js?v=b8541a5ebd"></script>
 <script src="io/backup-csv.js?v=2413d2d628"></script>
 <script src="io/katalog-import.js?v=9a3b93cafe"></script>
 <script src="io/docs.js?v=0b909e817e"></script>
@@ -52,7 +52,7 @@
 <script src="views/staette.js?v=e6da0d966b"></script>
 <script src="views/profil.js?v=1bb3a74622"></script>
 <script src="views/backup.js?v=340d8c37cc"></script>
-<script src="views/clubshot.js?v=777fad1868"></script>
+<script src="views/clubshot.js?v=ce6b40e6d4"></script>
 <script src="views/info.js?v=76c8a689ea"></script>
 <script src="io/wetter.js?v=d404bff0b8"></script>
 <script src="views/wetter.js?v=28c195eb65"></script>

@@ -25,10 +25,18 @@
     const userHidden = h('input', { type: 'text', name: 'username', autocomplete: 'username', value: 'Clubshot', tabindex: '-1', 'aria-hidden': 'true', readonly: true,
       style: { position: 'absolute', opacity: '0', width: '1px', height: '1px', pointerEvents: 'none' } });
     const tokenIn = h('input', { class: 'inp', type: 'password', name: 'password', autocomplete: 'current-password', autocapitalize: 'none', spellcheck: 'false', value: o.token || '', placeholder: t('Token einfügen'), 'aria-label': t('Token'),
-      oninput: (ev) => { o.token = ev.target.value.trim(); SB.save(); } });
+      oninput: (ev) => { o.token = ev.target.value.trim(); SB.save(); zeichneTokenHinweis(); } });
+    // OBS-002: Ohne Tresor liegt der Token im Klartext des Browser-Speichers – darauf hinweisen statt still zu verschlüsseln
+    const tokenHinweis = h('div', { class: 'hinweis', style: { marginTop: '6px' } });
+    const zeichneTokenHinweis = () => {
+      const anzeigen = !!o.token && !(SB.tresor && SB.tresor.aktiv());
+      tokenHinweis.style.display = anzeigen ? '' : 'none';
+      if (anzeigen) tokenHinweis.textContent = t('Ohne Tresor liegt der Token nur im Browser-Speicher dieses Geräts. Mit dem Tresor (Menü › Tresor) wird er verschlüsselt gespeichert.');
+    };
+    zeichneTokenHinweis();
     const tokenForm = h('form', { onsubmit: (ev) => {
       ev.preventDefault();
-      o.token = tokenIn.value.trim(); SB.save(); drawPro();
+      o.token = tokenIn.value.trim(); SB.save(); drawPro(); zeichneTokenHinweis();
       ui.toast(o.token ? t('Token gespeichert.') : t('Token entfernt.'));
     } },
     userHidden,
@@ -139,12 +147,13 @@
       h('h3', { style: { marginTop: 0 } }, t('Übertragung mit Token (Schießbuch PRO Sync)')),
       h('p', { class: 'muted', style: { marginTop: 0 } }, t('Sendet abgeschlossene (unterschriebene) Einträge mit deinem persönlichen Token an Clubshot. Ohne Verbindung wird später nachgeholt.')),
       tokenForm,
+      tokenHinweis,
       erweitert,
       proStatus,
       h('div', { class: 'btnzeile voll' },
         h('button', { class: 'btn sek', type: 'button', onclick: proTest }, t('Verbindung testen')),
         h('button', { class: 'btn', type: 'button', onclick: proSend }, SB.icon('sync'), t('Jetzt senden'))),
-      h('div', { class: 'hilfe muted', style: { fontSize: '13px' } }, t('Der Token wird in diesem Browser gespeichert und ist Teil des Backups – das Backup deshalb sicher aufbewahren, am besten verschlüsselt. Unterschriften und Trefferbilder werden nicht übertragen. Bei Verdacht auf Missbrauch den Token in Clubshot erneuern.')),
+      h('div', { class: 'hilfe muted', style: { fontSize: '13px' } }, t('Der Token wird in diesem Browser gespeichert, ist aber nicht Teil des Backups – nach dem Einspielen auf einem neuen Gerät trägst du ihn neu ein. Unterschriften und Trefferbilder werden nicht übertragen. Bei Verdacht auf Missbrauch den Token in Clubshot erneuern.')),
       h('div', { style: { height: '14px' } }),
       login);
   };
